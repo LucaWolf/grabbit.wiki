@@ -7,7 +7,7 @@ The project has been promoted to "stable API" and tagged as milestone version 1.
 ## How-to's
 The rest of this wiki focus will be on detailing the usage of this library via a series of small focused rambles. The `examples` folder will contain the complete source code of a matching section. Here is a list of the examples I intend to cover:
 
-- [ ] a simple connection and its options
+- [x] a simple connection and its options (see [A simple connection and its options]())
 - [ ] customising channel options (as publisher)
 - [ ] a basic publisher
 - [ ] awaiting delivery confirmation (publishing)
