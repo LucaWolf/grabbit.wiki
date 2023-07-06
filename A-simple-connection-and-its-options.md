@@ -2,7 +2,7 @@
 In this section we will cover how to get started with the library and create an initial client. 
 
 ## Setup
-All sources are available under `examples/connection` folder. If you work outside the library's workspace (as in your own separate project) you may want to start a fresh `go mod init connection` or at leat remove the local `replace github.com/LucaWolf/grabbit => ../../../grabbit` overwrite in the `go.mod` file.
+All sources are available under `examples/connection` folder. If you work outside the library's workspace (as in your own separate project) you may want to start a fresh `go mod init connection` or at least remove the local `replace github.com/LucaWolf/grabbit => ../../../grabbit` overwrite in the `go.mod` file.
 
 Also, for convenience, you may want to run a local `podman run --rm -d -p 5672:5672 -p 15672:15672 --name some-rabbit rabbitmq:management` instance so your application would have some service to talk to.
 
