@@ -25,8 +25,8 @@ func main() {
 	connStatusChan := make(chan grabbit.Event, 32)
 
 	// capture status notifications and perform desired actions based on this
-    // like e.g. cancel the global context, adjust metrics, exit the app... whatever your requirements fancy
-    go func() {
+	// like e.g. cancel the global context, adjust metrics, exit the app... whatever your requirements fancy
+	go func() {
 		for event := range connStatusChan {
 			log.Print("notification: ", event)
 			// process any event by its combination of .SourceType, .SourceName and .Kind
@@ -39,7 +39,7 @@ Note that connections, channels and queues infrastructure (topology) recovery ar
 
 The next step is to initiate an actual connection as:
 ```go
-    conn := grabbit.NewConnection(
+	conn := grabbit.NewConnection(
 		"amqp://guest:guest@localhost", amqp.Config{},
 		grabbit.WithConnectionOptionName(ConnectionName),
 		grabbit.WithConnectionOptionNotification(connStatusChan),
@@ -53,7 +53,7 @@ Notice how we passed a list of `WithConnectionOption_` for the `optionFuncs ...`
 Finally, for the purpose of observing some up/down activity, we block the application awaiting a CTRL-C (sigint) from the user:
 
 ```go
-       defer func() {
+	defer func() {
 		fmt.Println("app closing connection and dependencies")
 
 		if err := conn.Close(); err != nil {

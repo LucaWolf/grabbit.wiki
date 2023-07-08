@@ -14,25 +14,26 @@ We would need the usual connection boiler plate.
 ```go
 func main() {
 	connStatusChan := make(chan grabbit.Event, 32)
-	// capture status notifications and perform desired actions based on this
-    // like e.g. cancel the global context, adjust metrics, exit the app... whatever your requirements fancy
-    go func() {
+	// capture status notifications and perform desired actions 
+	// based on this like e.g. cancel the global context, adjust metrics, 
+	// exit the app... whatever your requirements fancy
+	go func() {
 		for event := range connStatusChan {
-			// let's isolate a bit the noise, we want to see only the 'cmd' related notifications
-            // log.Print("conn.notification: ", event)
-			// process any event by its combination of .SourceType, .SourceName and .Kind
-            _ = event
+			// isolate the noise, we want to see only the 'cmd' notifications
+			// log.Print("conn.notification: ", event)
+			// process any event by .SourceType, .SourceName and .Kind
+			_ = event
 		}
 	}()
 
-    conn := grabbit.NewConnection(
+	conn := grabbit.NewConnection(
 		"amqp://guest:guest@localhost", amqp.Config{},
 		grabbit.WithConnectionOptionName(ConnectionName),
 		grabbit.WithConnectionOptionNotification(connStatusChan),
 		grabbit.WithConnectionOptionDown(ConnDown),
 		grabbit.WithConnectionOptionUp(ConnUp),
 		grabbit.WithConnectionOptionRecovering(ConnReattempting),
-    )
+	)
 }
 ```
 
@@ -42,7 +43,7 @@ We also introduce the cancellation context option in case we want our data chann
 to the calling environment.
 
 ```go
-    dataStatusChan := make(chan grabbit.Event, 5)
+	dataStatusChan := make(chan grabbit.Event, 5)
 	ctxData, ctxDataCancel := context.WithCancel(context.TODO())
 
 	dataCh := grabbit.NewChannel(conn,
@@ -57,8 +58,8 @@ to the calling environment.
 		// WithChannelOptionNotifyPublish() // see CallbackNotifyPublish, publishers
 		// WithChannelOptionNotifyReturn()  // see CallbackNotifyReturn, publishers
 		// WithChannelOptionProcessor()     // see CallbackProcessMessages, consumers
-		// WithChannelOptionTopology()      // see TopologyOptions, publishers & consumers
-		// WithChannelOptionUsageParams()   // see ChanUsageParameters, publishers and consumers
+		// WithChannelOptionTopology()      // see TopologyOptions, publishers/consumers
+		// WithChannelOptionUsageParams()   // see ChanUsageParameters, publishers/consumers
 	)
 ```
 
@@ -68,17 +69,21 @@ you may get around this issue by using the closure style parameters. Having said
 is to create consumers and publishers and await their channels to be ready (see `(*Consumer) Available()`).
 
 ```go
-    // data channel related notifications and perform desired actions based on this
+	// data channel related notifications and perform desired actions based on this
 	go func(ch *grabbit.Channel) {
 		for event := range dataStatusChan {
 			log.Print("cmd.notification: ", event)
 
 			if event.Kind == grabbit.EventUp {
-				// on error QueueDeclarePassive() throws and kills your channel
-				// q, err := dataCh.QueueDeclarePassive("grabbit_demo_data", true, true, false, false, make(amqp.Table))
-
-				q, err := dataCh.QueueDeclare("grabbit_demo_data", false, true, false, false, make(amqp.Table))
-				if err != nil {
+				// this throws on error, play safe.
+				// q, err := dataCh.QueueDeclarePassive("grabbit_demo_data", ...)
+				if q, err := dataCh.QueueDeclare(
+							"grabbit_demo_data",
+							false, true, false, false,
+							make(amqp.Table)); err != nil {
+					
+					// depending on the amqp implementation details
+					// your channel could be gone
 					log.Print("cmd error: ", err)
 				} else {
 					log.Printf("queue [%s] has [%d] pending messages", q.Name, q.Messages)
@@ -91,15 +96,16 @@ is to create consumers and publishers and await their channels to be ready (see 
 Finally, we wait on the user shutting down the application, where we demonstrate the use of context cancellation
 
 ```go
-defer func() {
+	defer func() {
 		fmt.Println("app closing connection and dependencies")
-        // -------
-		// Note: both close and context cancellation are safe to call multiple times
 		// -------
-		_ = dataCh.Close() // either/or via closing
-		ctxDataCancel()    // either/or via ctx. Warning: no EventDown/EventClosed pushed
+		// Note: both close and context cancellation are safe to call multiple times
+		// Warning: no EventDown / EventClosed pushed by ctx cancellation!
+		// -------
+		_ = dataCh.Close() // either/or via app intention		
+		ctxDataCancel()    // either/or via external context.
 		
-        <-time.After(3 * time.Second)
+		<-time.After(3 * time.Second)
 		if err := conn.Close(); err != nil {
 			log.Print("cannot close conn: ", err)
 		}
@@ -123,7 +129,34 @@ defer func() {
 	<-done
 ```
 
+## Callbacks
+```go
+func ConnDown(name string, err grabbit.OptionalError) bool {
+	// log.Printf("callback_down: {%s} went down with {%s}", name, err)
+	return true // want continuing
+}
 
+func ConnUp(name string) {
+	// log.Printf("callback_up: {%s} went up", name)
+}
 
-## TODO Notes about the context option
+func ConnReattempting(name string, retry int) bool {
+	// log.Printf("callback_redo: {%s} retry count {%d}", name, retry)
+	return true // want continuing
+}
+
+func DataChanDown(name string, err grabbit.OptionalError) bool {
+	log.Printf("callback_down: {%s} went down with {%s}", name, err)
+	return true // want continuing
+}
+
+func DataChanUp(name string) {
+	log.Printf("callback_up: {%s} went up", name)
+}
+
+func DataChanReattempting(name string, retry int) bool {
+	log.Printf("callback_redo: {%s} retry count {%d}", name, retry)
+	return true // want continuing
+}
+```
 
