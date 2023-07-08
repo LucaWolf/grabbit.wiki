@@ -11,7 +11,7 @@ The `examples` folder will contain the complete source code of a matching sectio
 Here is a list of the examples I intend to cover:
 
 - [x] a simple connection and its options (see [implementation](https://github.com/LucaWolf/grabbit/wiki/A-simple-connection-and-its-options))
-- [ ] customizing channel options (as publisher)
+- [x] customizing channel options (see [implementation](https://github.com/LucaWolf/grabbit/wiki/Channel-options))
 - [ ] a basic publisher
 - [ ] awaiting delivery confirmation (publishing)
 - [ ] a basic consumer
