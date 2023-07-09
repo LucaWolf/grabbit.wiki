@@ -106,9 +106,13 @@ func Reattempting(name string, retry int) bool {
 	return true
 }
 ```
-Some connection option callbacks are designed to allow closing the connection if so desired (for whatever application side business logic reasons). A `true` return value unlocks the recovery (unless shutdown not fatal or explicit by application) whilst a `false` return forces a connection (cascading down to all their channel dependencies) shut down and also terminates the connection manager coroutine.
+Some connection option callbacks are designed to allow closing the connection if so desired (for whatever application side business logic reasons). 
+A `true` return value unlocks the recovery (unless shutdown not fatal or explicit by application) whilst a `false` return forces the connection to shut down 
+(cascading down to all their channel dependencies) and also terminates the connection manager coroutine.
 
-Similarly to the status events processing coroutine, all recoveries are done automatically within the grabbit module and there is
- no need to worry about those within this callbacks. They are more designed for providing an insight into the current status and consider some decision factors from the application side (e.g. counting the number of attempted reconnects for a desired time span and applying some circuit breaker logic, etc.)
+Similarly to the status events processing coroutine, all recoveries are done automatically 
+inside the grabbit module and there is no need to worry about that within your callbacks implementation. 
+They are more designed for providing an insight into the current status and consider some decision factors from the application side 
+(e.g. counting the number of attempted reconnects for a desired time span and applying some circuit breaker logic, etc.)
 
 
