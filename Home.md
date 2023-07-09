@@ -14,7 +14,7 @@ Here is a list of the examples I intend to cover:
 - [x] customizing channel options (see [implementation](https://github.com/LucaWolf/grabbit/wiki/Channel-options))
 - [x] a basic publisher (see [implementation](https://github.com/LucaWolf/grabbit/wiki/Basic-publisher))
 - [ ] awaiting delivery confirmation (publishing)
-- [ ] a basic consumer
+- [x] a basic consumer (see [implementation](https://github.com/LucaWolf/grabbit/wiki/Basic-consumer))
 - [ ] batch consuming (delivery handling)
 - [ ] topologies and routing (binding keys)
 - [ ] direct, fanout and topic Exchanges

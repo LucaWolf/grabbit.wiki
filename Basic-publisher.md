@@ -9,7 +9,7 @@ We would need the usual connection boiler plate.
 
 ```go
 func main() {
-    ConnectionName := "conn.main"
+	ConnectionName := "conn.main"
 	ChannelName := "chan.publisher.example"
 	QueueName := "workload"
 
