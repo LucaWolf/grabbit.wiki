@@ -10,11 +10,11 @@ The rest of this wiki focus will be on detailing the usage of this library via a
 The `examples` folder will contain the complete source code of a matching section. 
 Here is a list of the examples I intend to cover:
 
-- [x] a simple connection and its options (see [implementation](A-simple-connection-and-its-options.md))
-- [x] customizing channel options (see [implementation](Channel-options.md))
-- [x] a basic publisher (see [implementation](Basic-publisher.md))
-- [x] awaiting delivery confirmation [implementation](Awaiting-publish-devlivery))
-- [x] a basic consumer (see [implementation](Basic-consumer.md))
+- [x] a simple connection and its options (see [implementation](A-simple-connection-and-its-options))
+- [x] customizing channel options (see [implementation](Channel-options))
+- [x] a basic publisher (see [implementation](Basic-publisher))
+- [x] awaiting delivery confirmation (see [implementation](Awaiting-publish-devlivery))
+- [x] a basic consumer (see [implementation](Basic-consumer))
 - [ ] batch consuming (delivery handling)
 - [ ] topologies and routing (binding keys)
 - [ ] direct, fanout and topic Exchanges
