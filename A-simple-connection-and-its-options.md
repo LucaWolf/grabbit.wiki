@@ -66,7 +66,7 @@ Finally, for the purpose of observing some up/down activity, we block the applic
 
 	// block main and await for the shutdown signal
 	sigs := make(chan os.Signal, 1)
-	done := make(chan bool, 1)
+	done := make(chan struct{})
 
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 	go func() {
