@@ -16,7 +16,7 @@ Here is a list of the examples I intend to cover:
 - [x] awaiting delivery confirmation (see [implementation](Awaiting-publish-devlivery))
 - [x] a basic consumer (see [implementation](Basic-consumer))
 - [x] batch consuming (see [implementation](Batch-consuming))
-- [ ] topologies and routing (binding keys)
+- [x] topologies, routing and binding keys (see [implementation](Routing-publisher.md))
 - [ ] direct, fanout and topic Exchanges
 
 
