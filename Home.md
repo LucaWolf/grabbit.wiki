@@ -13,11 +13,11 @@ Here is a list of the examples I intend to cover:
 - [x] a simple connection and its options (see [implementation](A-simple-connection-and-its-options))
 - [x] customizing channel options (see [implementation](Channel-options))
 - [x] a basic publisher (see [implementation](Basic-publisher))
-- [x] awaiting delivery confirmation (see [implementation](Awaiting-publish-devlivery))
+- [x] awaiting delivery confirmation (see [implementation I](Awaiting-publish-devlivery))
 - [x] a basic consumer (see [implementation](Basic-consumer))
 - [x] batch consuming (see [implementation](Batch-consuming))
-- [x] topologies, routing and binding keys (see [implementation](Routing-publisher))
-- [ ] direct, fanout and topic Exchanges
+- [x] routing and binding keys (see [implementation](Routing-publisher))
+- [x] infrastructure maintenance - [Topologies](topology)
 
 
 ## Testing

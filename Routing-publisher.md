@@ -38,7 +38,7 @@ func publishSomeLogs(
 
 
 ## Receiving data
-In order to validate the routine mechanism, we implement a couple of consumers
+In order to validate the routing mechanism, we implement a couple of consumers
 receiving from our two final destinations: `QUEUE_PAGERS` and `QUEUE_EMAILS`. The
 processing routine is the same for both consumers.
 
