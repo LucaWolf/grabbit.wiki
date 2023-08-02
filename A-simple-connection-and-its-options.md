@@ -10,28 +10,29 @@ Importing modules dependencies into the project should be done automatically by 
 
 ```go
 import (
-	grabbit "github.com/LucaWolf/grabbit"
-	amqp "github.com/rabbitmq/amqp091-go"
+    grabbit "github.com/LucaWolf/grabbit"
+    amqp "github.com/rabbitmq/amqp091-go"
 )
 ```
 
 ## The _main_ function
 Let's start by defining a reporting channel used by the library to report various events (like for example connection up or down) as they happen. The channel of choice is buffered to minimise the chance of skipping reports. As an implementation detail, the library will not lock on sending! If the channel capacity were exceeded then it will simply discard the notification and you application will have missed that event.
 
-In terms of allocating an accommodating capacity, it depends on how busy your application is and the runtime capability of giving your event processor goroutine a fair running chance. I'd say that 80% of the total estimated usage (5 times the number of active at any time connections and channels sharing it) should be enough to guarantee not missing notifications. For example, assuming the application uses a single connection shared by two publishers and five consumers, a total of 80% * 5 * (1 + 2 + 5) = 32 should do.
+In terms of allocating an accommodating capacity, it depends on how busy your application is and the runtime capability of giving your event processer goroutine a fair running chance. I'd say that 80% of the total estimated usage (5 times the number of active at any time connections and channels sharing it) should be enough to guarantee not missing notifications. For example, assuming the application uses a single connection shared by two publishers and five consumers, a total of 80% * 5 * (1 + 2 + 5) = 32 should do.
 
 ```go
 func main() {
-	connStatusChan := make(chan grabbit.Event, 32)
+    connStatusChan := make(chan grabbit.Event, 32)
 
-	// capture status notifications and perform desired actions based on this
-	// like e.g. cancel the global context, adjust metrics, exit the app... whatever your requirements fancy
-	go func() {
-		for event := range connStatusChan {
-			log.Print("notification: ", event)
-			// process any event by its combination of .SourceType, .SourceName and .Kind
-		}
-	}()
+    // capture status notifications and perform desired actions based on this
+    // like e.g. cancel the global context, adjust metrics, exit the app... 
+    // whatever your requirements fancy
+    go func() {
+      for event := range connStatusChan {
+        log.Print("notification: ", event)
+        // process any event by combo of .SourceType, .SourceName and .Kind
+      }
+    }()
 }
 ```
 Note that connections, channels and queues infrastructure (topology) recovery are done automatically within the grabbit module, 
@@ -39,45 +40,46 @@ Note that connections, channels and queues infrastructure (topology) recovery ar
 
 The next step is to initiate an actual connection as:
 ```go
-	conn := grabbit.NewConnection(
-		"amqp://guest:guest@localhost", amqp.Config{},
-		grabbit.WithConnectionOptionName(ConnectionName),
-		grabbit.WithConnectionOptionNotification(connStatusChan),
-		grabbit.WithConnectionOptionDown(Down),
-		grabbit.WithConnectionOptionUp(Up),
-		grabbit.WithConnectionOptionRecovering(Reattempting),
-    )
+conn := grabbit.NewConnection(
+    "amqp://guest:guest@localhost", amqp.Config{},
+    grabbit.WithConnectionOptionName(ConnectionName),
+    grabbit.WithConnectionOptionNotification(connStatusChan),
+    grabbit.WithConnectionOptionDown(Down),
+    grabbit.WithConnectionOptionUp(Up),
+    grabbit.WithConnectionOptionRecovering(Reattempting),
+)
 ```
 Notice how we passed a list of `WithConnectionOption_` for the `optionFuncs ...` parameter. Thus we have assigned a `ConnectionName` label for this connection (tag that will come up in status Events and Up/Down/Reattempting callbacks), the status events receiving channel `connStatusChan` and a few callbacks which perform a similar function to the status events. Another interesting option to use is `WithConnectionOptionContext`, which can be pretty helpful for forcing a global disconnect by cancelling the passed context. All these `optionFuncs` are optional as the library will default to using non-intrusive options and values.
 
 Finally, for the purpose of observing some up/down activity, we block the application awaiting a CTRL-C (sigint) from the user:
 
 ```go
-	defer func() {
-		fmt.Println("app closing connection and dependencies")
+defer func() {
+    fmt.Println("app closing connection and dependencies")
 
-		if err := conn.Close(); err != nil {
-			log.Print("cannot close conn: ", err)
-		}
+    if err := conn.Close(); err != nil {
+      log.Print("cannot close conn: ", err)
+    }
 
-		// reconnect loop should be dead now
-		<-time.After(15 * time.Second)
-	}()
+    // reconnect loop should be dead now
+    <-time.After(15 * time.Second)
+}()
 
-	// block main and await for the shutdown signal
-	sigs := make(chan os.Signal, 1)
-	done := make(chan struct{})
+// block main and await for the shutdown signal
+sigs := make(chan os.Signal, 1)
+done := make(chan struct{})
 
-	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
-	go func() {
-		sig := <-sigs
-		fmt.Println()
-		fmt.Println(sig)
-		close(done)
-	}()
+signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
-	fmt.Println("awaiting signal")
-	<-done
+go func() {
+    sig := <-sigs
+    fmt.Println()
+    fmt.Println(sig)
+    close(done)
+}()
+
+fmt.Println("awaiting signal")
+<-done
 ```
 During the `defer` we may notice a handful of traces from the status events handle and the equivalent callbacks. But the overall expected behavior is that after those final shutdown style traces and during the time left out of those 15 seconds, no more traces (in particular automated reconnection attempts) should be observed. That is because of the `conn.Close()` call stopping cleanly the connection manager.
 
@@ -86,24 +88,24 @@ The final step is to provide an implementation (outside _main_) for those depend
 
 ```go
 var (
-	ConnectionName = "conn.main"
+    ConnectionName = "conn.main"
 )
 
 // implements CallbackWhenDown
 func Down(name string, err grabbit.OptionalError) bool {
-	log.Printf("callback_down: {%s} went down with {%s}", name, err)
-	return true
+    log.Printf("callback_down: {%s} went down with {%s}", name, err)
+    return true
 }
 
 // implements CallbackWhenUp
 func Up(name string) {
-	log.Printf("callback_up: {%s} went up", name)
+    log.Printf("callback_up: {%s} went up", name)
 }
 
 // implements CallbackWhenRecovering
 func Reattempting(name string, retry int) bool {
-	log.Printf("callback_redo: {%s} retry count {%d}", name, retry)
-	return true
+    log.Printf("callback_redo: {%s} retry count {%d}", name, retry)
+    return true
 }
 ```
 Some connection option callbacks are designed to allow closing the connection if so desired (for whatever application side business logic reasons). 

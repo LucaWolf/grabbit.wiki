@@ -6,18 +6,18 @@ From this point onward the usual API backward compatible guarantee and semantic 
 
 
 ## How-to's
-The rest of this wiki focus will be on detailing the usage of this library via a series of small focused rambles. 
-The `examples` folder will contain the complete source code of a matching section. 
-Here is a list of the examples I intend to cover:
+The bulk of this wiki focuses on detailing the usage of this library by presenting a series of small demo applications. 
+The complete source code for a matching section can be found in the `examples` folder or the project.
+Here is a list of the examples covered:
 
-- [x] a simple connection and its options (see [implementation](A-simple-connection-and-its-options))
-- [x] customizing channel options (see [implementation](Channel-options))
-- [x] a basic publisher (see [implementation](Basic-publisher))
-- [x] awaiting delivery confirmation (see [implementation I](Awaiting-publish-devlivery))
-- [x] a basic consumer (see [implementation](Basic-consumer))
-- [x] batch consuming (see [implementation](Batch-consuming))
-- [x] routing and binding keys (see [implementation](Routing-publisher))
-- [x] infrastructure maintenance - [Topologies](topology)
+- [x] a simple [connection](A-simple-connection-and-its-options) and its options 
+- [x] customizing [channel options](Channel-options)
+- [x] a basic [publisher](Basic-publisher)
+- [x] awaiting delivery confirmation: a [convoluted](Awaiting-publish-delivery) way or the [easier](Awaiting-publish-delivery-native) approach
+- [x] a basic [consumer](Basic-consumer)
+- [x] [batch consuming](Batch-consuming) with partial aknowledgement.
+- [x] [routing](Routing-publisher) and binding keys
+- [x] infrastructure maintenance - [topologies](Topology)
 
 
 ## Testing
@@ -30,6 +30,7 @@ For now the proof in the pudding is by running a RabbitMQ local service together
 
 ```bash
 podman run --rm -d -p 5672:5672 -p 15672:15672 --name some-rabbit rabbitmq:management
+./examples/consumer/consumer
 podman ps
-podman stop a39e # or some other interaction via the management UI at localhost, port 15672, guest:guest 
+podman stop some-rabbit
 ```

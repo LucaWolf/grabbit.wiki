@@ -4,13 +4,13 @@ These are the structures controlling the queues and exchanges definition and
 the relation between them (routing). The usual approaches for declaring the 
 infrastructure from the application side are:
 
-  - define nothing. This works fine only for already defined and persistent queues
-  - define once (e.g. via init) and use later. This works fine only for 
+  - ❌ define nothing. This works only for already defined and persistent queues.
+  - ⚠️ define once (e.g. via init) and use later. This only works for 
    persistent queues as any server restart will forgo your ephemeral data.
-  - always attempt their declaration (on connection/channel establishment, 
-   including when recovering, via a `TopologyOptions` array fed into 
-   `WithChannelOptionTopology`). Most of the time this should be the preferred
-   as there is no (heavy) penalty for queue re-declaration (idempotent operations)
+  - ✔️ always attempt their declaration on connection/channel establishment 
+   (includes when recovering) via the `TopologyOptions` array parameter of 
+   `WithChannelOptionTopology`. Most of the time this should be the preferred way
+   as queue re-declaration is idempotent and there are no heavy penalties.
 
 ## TopologyOptions (struct)
 
@@ -42,7 +42,7 @@ IsDestination plays these roles:
       qName := ch.opt.implParams.ConsumerQueue // from WithQueue()
       // from last topology with IsDestination
       if len(ch.queue) != 0 {
-        qName = ch.queue
+          qName = ch.queue
       }
       consumer, err := ch.baseChan.super.Consume(qName,..)
       ```
@@ -60,77 +60,77 @@ This allows binding queues or exchanges to another exchange. The `Enabled` flag
 A simple persistent queue:
 ```go
 &grabbit.TopologyOptions{
-  Name:          "notifications",
-  IsDestination: true,
-  Durable:       true,
-  Declare:       true,
+    Name:          "notifications",
+    IsDestination: true,
+    Durable:       true,
+    Declare:       true,
 })
 ```
 
 A direct exchange:
 ```go
 &grabbit.TopologyOptions{
-  Name:          "logs",
-  Declare:       true,
-  IsExchange:    true,
-  IsDestination: false,
-  Durable:       false,
-  Kind:          "direct",
+    Name:          "logs",
+    Declare:       true,
+    IsExchange:    true,
+    IsDestination: false,
+    Durable:       false,
+    Kind:          "direct",
 }
 ```
 
 A fan-out exchange:
 ```go
 &grabbit.TopologyOptions{
-  Name:          "alerts",
-  Declare:       true,
-  IsExchange:    true,
-  IsDestination: false,
-  Durable:       false,
-  Kind:          "fanout",
+    Name:          "alerts",
+    Declare:       true,
+    IsExchange:    true,
+    IsDestination: false,
+    Durable:       false,
+    Kind:          "fanout",
 }
 ```
  
 A 'syslogs' queue bound to custom 'logs' exchange for 'system' routing key
 ```go
 &grabbit.TopologyOptions{
-  Name:    "syslogs",
-  Declare: true,
-  Bind: grabbit.TopologyBind{
-      Enabled: true,
-      Peer:    "logs", 
-      Key:     "system",
-  },
+    Name:    "syslogs",
+    Declare: true,
+    Bind: grabbit.TopologyBind{
+        Enabled: true,
+        Peer:    "logs", 
+        Key:     "system",
+    },
 }
 ```
 
 An 'applogs' queue bound to custom 'logs' exchange for 'application' routing key
 ```go
 &grabbit.TopologyOptions{
-  Name:    "applogs",
-  Declare: true,
-  Bind: grabbit.TopologyBind{
-      Enabled: true,
-      Peer:    "logs", 
-      Key:     "application",
-  },
+    Name:    "applogs",
+    Declare: true,
+    Bind: grabbit.TopologyBind{
+        Enabled: true,
+        Peer:    "logs", 
+        Key:     "application",
+    },
 }
 ```
 
 A 'dispatcher' exchange spilling into 'logs' exchange when routing key 'system'
 ```go
 &grabbit.TopologyOptions{
-  Name:          "dispatcher",
-  Declare:       true,
-  IsExchange:    true,
-  IsDestination: false, // source for binding
-  Durable:       false,
-  Kind:          "direct",
-  Bind: grabbit.TopologyBind{
-      Enabled: true,
-      Peer:    "logs", 
-      Key:     "system",
-  },
+    Name:          "dispatcher",
+    Declare:       true,
+    IsExchange:    true,
+    IsDestination: false, // source for binding
+    Durable:       false,
+    Kind:          "direct",
+    Bind: grabbit.TopologyBind{
+        Enabled: true,
+        Peer:    "logs", 
+        Key:     "system",
+    },
 }
 ```
 
@@ -138,16 +138,16 @@ Same 'dispatcher' exchange spilling into previous 'logs' exchange
 , this time when the routing key is 'application'
 ```go
 &grabbit.TopologyOptions{
-  Name:          "dispatcher",
-  Declare:       true,
-  IsExchange:    true,
-  IsDestination: false, // source for binding
-  Durable:       false,
-  Kind:          "direct",
-  Bind: grabbit.TopologyBind{
-      Enabled: true,
-      Peer:    "logs", 
-      Key:     "application",
-  },
+    Name:          "dispatcher",
+    Declare:       true,
+    IsExchange:    true,
+    IsDestination: false, // source for binding
+    Durable:       false,
+    Kind:          "direct",
+    Bind: grabbit.TopologyBind{
+        Enabled: true,
+        Peer:    "logs", 
+        Key:     "application",
+    },
 }
 ```

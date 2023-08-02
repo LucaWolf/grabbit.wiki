@@ -5,7 +5,7 @@
 
 Both connections and channels use internally an "options" object. For connections this is an `ConnectionOptions` and
 for channels it is an `ChannelOptions`. Their base values are started with some decent defaults and then are personalised
-with the values passed as `optionFuncs` in the `NewConnection`, `NewChannel`, `NewConsumer` or `NewPublisher` calls.
+with the values passed as `optFunc` in the `NewConnection`, `NewChannel`, `NewConsumer` or `NewPublisher` calls.
 
 There is also some degree of inheritance from connections towards channels. These fields are commonly passed down to all channels:
 
@@ -13,7 +13,7 @@ There is also some degree of inheritance from connections towards channels. Thes
 - the Delayer used for time gaps between recovery attempts
 - the Publish notification callback
 - the Returns notifications callback
-- the Processor callback for received messages
+- the Processer callback for received messages
 - the Context
 
 ### Operation related options
@@ -24,28 +24,28 @@ convert them into general options via the `WithChannelOptionUsageParams` before 
 should not care about):
 
 ```go
-func NewConsumer(conn *Connection, opt ConsumerOptions, optionFuncs ...func(*ChannelOptions)) *Consumer {
-	useParams := ChanUsageParameters{
-		ConsumerUsageOptions: opt.ConsumerUsageOptions,
-	}
-	chanOpt := append(optionFuncs, WithChannelOptionUsageParams(useParams))
+func NewConsumer(conn *Connection, opt ConsumerOptions, optFunc ...func(*ChannelOptions)) *Consumer {
+    useParams := ChanUsageParameters{
+      ConsumerUsageOptions: opt.ConsumerUsageOptions,
+    }
+    chanOpt := append(optFunc, WithChannelOptionUsageParams(useParams))
 
-	return &Consumer{
-		channel: NewChannel(conn, chanOpt...),
-		opt:     opt,
-	}
+    return &Consumer{
+      channel: NewChannel(conn, chanOpt...),
+      opt:     opt,
+    }
 }
 
-func NewPublisher(conn *Connection, opt PublisherOptions, optionFuncs ...func(*ChannelOptions)) *Publisher {
-	useParams := ChanUsageParameters{
-		PublisherUsageOptions: opt.PublisherUsageOptions,
-	}
-	chanOpt := append(optionFuncs, WithChannelOptionUsageParams(useParams))
+func NewPublisher(conn *Connection, opt PublisherOptions, optFunc ...func(*ChannelOptions)) *Publisher {
+    useParams := ChanUsageParameters{
+      PublisherUsageOptions: opt.PublisherUsageOptions,
+    }
+    chanOpt := append(optFunc, WithChannelOptionUsageParams(useParams))
 
-	return &Publisher{
-		channel: NewChannel(conn, chanOpt...),
-		opt:     opt,
-	}
+    return &Publisher{
+      channel: NewChannel(conn, chanOpt...),
+      opt:     opt,
+    }
 }
 ```
 Please refer to the documentation of the `PublisherUsageOptions` and `ConsumerUsageOptions` for further details. An 
@@ -53,14 +53,15 @@ application is advised to build `opt` parameters on top of the base values provi
 
 
 ### Contexts
-As mentioned above, contexts are part of inner general options and can be overloaded by the creating routines for connection/channels. For channels the value is inherited from the attached connection.
+As mentioned above, contexts are part of inner general options and can be overloaded by the creating routines for connection/channels. 
+For channels the value is inherited from the attached connection.
 
 This list describes best operating model of the contexts:
 
   - Connections will derive a cancellation context out of the set value (initial value defaults to `context.Background()`, 
-  overridden by `optionFuncs`).
+  overridden by `optFunc`).
   - Channels (standalone, publishers and consumers) will also derive a cancellation context out of the set value, the difference is 
-  that the initial default value (i.e. not overridden by `optionFuncs`) is inherited from the connection.
+  that the initial default value (i.e. not overridden by `optFunc`) is inherited from the connection.
   - The context cancellation routine is called within the `Close()` function.
   - children contexts (channels) are chained down from the parent (connection) level. This means that cancelling a connection's
   context will automatically cancel all the channels using that connection, subject to the local context being derived from connection's.

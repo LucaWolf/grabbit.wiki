@@ -9,104 +9,104 @@ We would need the usual connection boiler plate.
 
 ```go
 func main() {
-	ConnectionName := "conn.main"
-	ChannelName := "chan.publisher.example"
-	QueueName := "workload"
+    ConnectionName := "conn.main"
+    ChannelName := "chan.publisher.example"
+    QueueName := "workload"
 
-	ctxMaster, ctxCancel := context.WithCancel(context.TODO())
-	pubStatusChan := make(chan grabbit.Event, 32)
+    ctxMaster, ctxCancel := context.WithCancel(context.TODO())
+    pubStatusChan := make(chan grabbit.Event, 32)
 
-	// await and log any infrastructure notifications
-	go func() {
-		for event := range pubStatusChan {
-			log.Println("publisher.notification: ", event)
-			// _ = event
-		}
-	}()
+    // await and log any infrastructure notifications
+    go func() {
+        for event := range pubStatusChan {
+          log.Println("publisher.notification: ", event)
+          // _ = event
+        }
+    }()
 
-	conn := grabbit.NewConnection(
-		"amqp://guest:guest@localhost", amqp.Config{},
-		grabbit.WithConnectionOptionContext(ctxMaster),
-		grabbit.WithConnectionOptionName(ConnectionName),
-	)
+    conn := grabbit.NewConnection(
+        "amqp://guest:guest@localhost", amqp.Config{},
+        grabbit.WithConnectionOptionContext(ctxMaster),
+        grabbit.WithConnectionOptionName(ConnectionName),
+    )
 }
 ```
 Before declaring a publisher object is good practice to define a base set of 
 publishing options for it.
 ```go
-	pubOpt := grabbit.DefaultPublisherOptions()
-	pubOpt.WithKey(QueueName).WithContext(ctxMaster).WithConfirmationsCount(20)
+pubOpt := grabbit.DefaultPublisherOptions()
+pubOpt.WithKey(QueueName).WithContext(ctxMaster).WithConfirmationsCount(20)
 ```
 We could also define the desired queues architecture (aka topology) at this point. 
 We will talk in detail about them in a separate wiki entry, for now let's use
 a simple queue (bound to the default "" exchange by the RabbitMQ engine).
 ```go
-	topos := make([]*grabbit.TopologyOptions, 0, 8)
-	topos = append(topos, &grabbit.TopologyOptions{
-		Name:          QueueName,
-		IsDestination: true,
-		Durable:       true,
-		Declare:       true,
-	})
+topos := make([]*grabbit.TopologyOptions, 0, 8)
+topos = append(topos, &grabbit.TopologyOptions{
+    Name:          QueueName,
+    IsDestination: true,
+    Durable:       true,
+    Declare:       true,
+})
 ```
 
 We then declare the actual grabbit.Publisher object we want using for sending data and await for its channel to be established. Then we could go on about advertising some messages.
 ```go
-	publisher := grabbit.NewPublisher(conn, pubOpt,
-		grabbit.WithChannelOptionContext(ctxMaster),
-		grabbit.WithChannelOptionName(ChannelName),
-		grabbit.WithChannelOptionTopology(topos),
-		grabbit.WithChannelOptionNotification(pubStatusChan),
-		grabbit.WithChannelOptionDown(OnPubDown),
-		grabbit.WithChannelOptionUp(OnPubUp),
-		grabbit.WithChannelOptionRecovering(OnPubReattempting),
-		grabbit.WithChannelOptionNotifyPublish(OnNotifyPublish),
-		grabbit.WithChannelOptionNotifyReturn(OnNotifyReturn),
-	)
+publisher := grabbit.NewPublisher(conn, pubOpt,
+    grabbit.WithChannelOptionContext(ctxMaster),
+    grabbit.WithChannelOptionName(ChannelName),
+    grabbit.WithChannelOptionTopology(topos),
+    grabbit.WithChannelOptionNotification(pubStatusChan),
+    grabbit.WithChannelOptionDown(OnPubDown),
+    grabbit.WithChannelOptionUp(OnPubUp),
+    grabbit.WithChannelOptionRecovering(OnPubReattempting),
+    grabbit.WithChannelOptionNotifyPublish(OnNotifyPublish),
+    grabbit.WithChannelOptionNotifyReturn(OnNotifyReturn),
+)
 
-	if !publisher.AwaitAvailable(30*time.Second, 1*time.Second) {
-		log.Println("publisher not ready yet")
-		ctxCancel()
-		<-time.After(7 * time.Second)
-		log.Println("EXIT")
-		return
-	}
+if !publisher.AwaitAvailable(30*time.Second, 1*time.Second) {
+    log.Println("publisher not ready yet")
+    ctxCancel()
+    <-time.After(7 * time.Second)
+    log.Println("EXIT")
+    return
+}
 
-	PublishMsg(publisher, 0, 5)
+PublishMsg(publisher, 0, 5)
 ```
 
 Finally, we wait on the user shutting down the application.
 ```go
-	defer func() {
-		log.Println("app closing connection and dependencies")
+defer func() {
+    log.Println("app closing connection and dependencies")
 
-		if err := publisher.Close(); err != nil {
-			log.Println("cannot close publisher: ", err)
-		}
-		// associated chan is gone, can no longer send data
-		PublishMsg(publisher, 5, 10) // expect failures
+    if err := publisher.Close(); err != nil {
+        log.Println("cannot close publisher: ", err)
+    }
+    // associated chan is gone, can no longer send data
+    PublishMsg(publisher, 5, 10) // expect failures
 
-		if err := conn.Close(); err != nil {
-			log.Print("cannot close conn: ", err)
-		}
-		<-time.After(3 * time.Second)
-		log.Println("EXIT")
-	}()
+    if err := conn.Close(); err != nil {
+        log.Print("cannot close conn: ", err)
+    }
+    <-time.After(3 * time.Second)
+    log.Println("EXIT")
+}()
 
-	// block main thread - wait for shutdown signal
-	sigs := make(chan os.Signal, 1)
-	done := make(chan struct{})
+// block main thread - wait for shutdown signal
+sigs := make(chan os.Signal, 1)
+done := make(chan struct{})
 
-	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
+signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
-	go func() {
-		sig := <-sigs
-		log.Println(sig)
-		close(done)
-	}()
+go func() {
+  sig := <-sigs
+  log.Println(sig)
+  close(done)
+}()
 
-	log.Println("awaiting signal")
-	<-done
+log.Println("awaiting signal")
+<-done
 ```
 
 ## Sending data
@@ -124,48 +124,50 @@ for the current call only.
 
 ```go
 func PublishMsg(publisher *grabbit.Publisher, start, end int) {
-	message := amqp.Publishing{}
-	data := make([]byte, 0, 64)
-	buff := bytes.NewBuffer(data)
+    // msg holder
+    message := amqp.Publishing{}
+    data := make([]byte, 0, 64)
+    buff := bytes.NewBuffer(data)
 
-	for i := start; i < end; i++ {
-		<-time.After(1 * time.Second)
-		buff.Reset()
-		buff.WriteString(fmt.Sprintf("test number %04d", i))
-		message.Body = buff.Bytes()
-		log.Println("going to send:", buff.String())
+    for i := start; i < end; i++ {
+        // build message
+        <-time.After(1 * time.Second)
+        buff.Reset()
+        buff.WriteString(fmt.Sprintf("test number %04d", i))
+        message.Body = buff.Bytes()
+        log.Println("going to send:", buff.String())
 
-		if err := publisher.Publish(message); err != nil {
-			log.Println("publishing failed with: ", err)
-		}
-	}
+        if err := publisher.Publish(message); err != nil {
+            log.Println("publishing failed with: ", err)
+        }
+    }
 }
 ```
 
 ## Callbacks
 ```go
 func OnPubDown(name string, err grabbit.OptionalError) bool {
-	log.Printf("callback_down: {%s} went down with {%s}", name, err)
-	return true // want continuing
+    log.Printf("callback_down: {%s} went down with {%s}", name, err)
+    return true // want continuing
 }
 
 func OnPubUp(name string) {
-	log.Printf("callback_up: {%s} went up", name)
+   log.Printf("callback_up: {%s} went up", name)
 }
 
 func OnPubReattempting(name string, retry int) bool {
-	log.Printf("callback_redo: {%s} retry count {%d}", name, retry)
-	return true // want continuing
+    log.Printf("callback_redo: {%s} retry count {%d}", name, retry)
+    return true // want continuing
 }
 
 // CallbackNotifyPublish
 func OnNotifyPublish(confirm amqp.Confirmation, ch *grabbit.Channel) {
-	log.Printf("callback: publish confirmed status [%v] from queue [%s]\n", confirm.Ack, ch.Queue())
+    log.Printf("callback: publish confirmed status [%v] from queue [%s]\n", confirm.Ack, ch.Queue())
 }
 
 // CallbackNotifyReturn
 func OnNotifyReturn(confirm amqp.Return, ch *grabbit.Channel) {
-	log.Printf("callback: publish returned from queue [%s]\n", ch.Queue())
+    log.Printf("callback: publish returned from queue [%s]\n", ch.Queue())
 }
 ```
 
