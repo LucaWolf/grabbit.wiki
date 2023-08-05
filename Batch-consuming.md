@@ -164,54 +164,54 @@ func MsgHandler(
       mu *sync.Mutex,
       chReg chan grabbit.DeliveryPayload) grabbit.CallbackProcessMessages {
 
-  return func(
-          props *grabbit.DeliveriesProperties,
-          messages []grabbit.DeliveryData, 
-          mustAck bool, 
-          ch *grabbit.Channel) {
+    return func(
+            props *grabbit.DeliveriesProperties,
+            messages []grabbit.DeliveryData, 
+            mustAck bool, 
+            ch *grabbit.Channel) {
 
-    if !mustAck {
-        return
-    }
+        if !mustAck {
+            return
+        }
 
-    idxPivot := 2 * len(messages) / 3
-    idxLast := len(messages) - 1
-    firstDeliveryTag := messages[0].DeliveryTag
-    pivotDeliveryTag := messages[idxPivot].DeliveryTag
-    lastDeliveryTag := messages[idxLast].DeliveryTag
+        idxPivot := 2 * len(messages) / 3
+        idxLast := len(messages) - 1
+        firstDeliveryTag := messages[0].DeliveryTag
+        pivotDeliveryTag := messages[idxPivot].DeliveryTag
+        lastDeliveryTag := messages[idxLast].DeliveryTag
 
-    if len(messages) < 5 {
-        log.Printf("\n\t[%s] bulk ACK all deliveries [%04d - %04d] %s\n",
-            props.ConsumerTag, firstDeliveryTag, lastDeliveryTag,
-            BodySlice(messages, chReg),
-        )
-        ch.Ack(lastDeliveryTag, true)
-    } else {
-        mu.Lock()
-        r := rnd.Int()
-        mu.Unlock()
-        // select one of the halves for Ack-ing and re-enqueue the other
-        if r%2 == 0 {
-            log.Printf("\n\t[%s] bulk ACK 1st deliveries [%04d - %04d] %s"+
-                "\n\t[%s] bulk NAK 2nd deliveries (%04d - %04d]\n",
-                props.ConsumerTag, firstDeliveryTag, pivotDeliveryTag,
-                BodySlice(messages[:idxPivot+1], chReg),
-                props.ConsumerTag, pivotDeliveryTag, lastDeliveryTag,
+        if len(messages) < 5 {
+            log.Printf("\n\t[%s] bulk ACK all deliveries [%04d - %04d] %s\n",
+                props.ConsumerTag, firstDeliveryTag, lastDeliveryTag,
+                BodySlice(messages, chReg),
             )
-            ch.Ack(pivotDeliveryTag, true)
-            ch.Nack(lastDeliveryTag, true, true)
-        } else {
-            log.Printf("\n\t[%s] bulk NAK 1st deliveries [%04d - %04d]"+
-                "\n\t[%s] bulk ACK 2nd deliveries (%04d - %04d] %s\n",
-                props.ConsumerTag, firstDeliveryTag, pivotDeliveryTag,
-                props.ConsumerTag, pivotDeliveryTag, lastDeliveryTag,
-                BodySlice(messages[idxPivot+1:], chReg),
-            )
-            ch.Nack(pivotDeliveryTag, true, true)
             ch.Ack(lastDeliveryTag, true)
-      }
+        } else {
+            mu.Lock()
+            r := rnd.Int()
+            mu.Unlock()
+            // select one of the halves for Ack-ing and re-enqueue the other
+            if r%2 == 0 {
+                log.Printf("\n\t[%s] bulk ACK 1st deliveries [%04d - %04d] %s"+
+                    "\n\t[%s] bulk NAK 2nd deliveries (%04d - %04d]\n",
+                    props.ConsumerTag, firstDeliveryTag, pivotDeliveryTag,
+                    BodySlice(messages[:idxPivot+1], chReg),
+                    props.ConsumerTag, pivotDeliveryTag, lastDeliveryTag,
+                )
+                ch.Ack(pivotDeliveryTag, true)
+                ch.Nack(lastDeliveryTag, true, true)
+            } else {
+                log.Printf("\n\t[%s] bulk NAK 1st deliveries [%04d - %04d]"+
+                    "\n\t[%s] bulk ACK 2nd deliveries (%04d - %04d] %s\n",
+                    props.ConsumerTag, firstDeliveryTag, pivotDeliveryTag,
+                    props.ConsumerTag, pivotDeliveryTag, lastDeliveryTag,
+                    BodySlice(messages[idxPivot+1:], chReg),
+                )
+                ch.Nack(pivotDeliveryTag, true, true)
+                ch.Ack(lastDeliveryTag, true)
+            }
+        }
     }
-  }
 }
 ```
 

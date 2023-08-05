@@ -49,12 +49,12 @@ func MsgHandler(
       mustAck bool,
       ch *grabbit.Channel) {
 
-  for _, msg := range messages {
-      log.Printf("  [%s][%s] got message: %s\n",
-          ch.Name(), props.ConsumerTag,
-          string(msg.Body))
-      ch.Ack(msg.DeliveryTag, false)
-  }
+    for _, msg := range messages {
+        log.Printf("  [%s][%s] got message: %s\n",
+            ch.Name(), props.ConsumerTag,
+            string(msg.Body))
+        ch.Ack(msg.DeliveryTag, false)
+    }
 }
 ```
 
