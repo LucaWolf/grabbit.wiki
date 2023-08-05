@@ -156,29 +156,29 @@ func MsgHandler(rnd *rand.Rand, mu *sync.Mutex) grabbit.CallbackProcessMessages 
             mustAck bool,
             ch *grabbit.Channel) {
 
-      for _, msg := range messages {
-          // only global function is goroutine safe, not rand.Rand objects
-          mu.Lock()
-          r := rnd.Int()
-          mu.Unlock()
+        for _, msg := range messages {
+            // only global function is goroutine safe, not rand.Rand objects
+            mu.Lock()
+            r := rnd.Int()
+            mu.Unlock()
 
-          action := "ACK"
-          if r%2 == 0 {
-              action = "NAK - expect this again later on"
-          }
+            action := "ACK"
+            if r%2 == 0 {
+                action = "NAK - expect this again later on"
+            }
 
-          log.Printf("  [%s][%s] got message: %s -- [%s]\n",
-              ch.Name(), props.ConsumerTag, string(msg.Body), action)
+            log.Printf("  [%s][%s] got message: %s -- [%s]\n",
+                ch.Name(), props.ConsumerTag, string(msg.Body), action)
 
-          if mustAck && len(messages) != 0 {
-              // for fun, put back on the queue for other consumers to reap the benefits
-              if r%2 == 0 {
-                  ch.Nack(msg.DeliveryTag, false, true)
-              } else {
-                  ch.Ack(msg.DeliveryTag, false)
-              }
-          }
-      }
+            if mustAck && len(messages) != 0 {
+                // for fun, put back on the queue for other consumers to reap the benefits
+                if r%2 == 0 {
+                    ch.Nack(msg.DeliveryTag, false, true)
+                } else {
+                    ch.Ack(msg.DeliveryTag, false)
+                }
+            }
+        }
     }
 }
 ```
