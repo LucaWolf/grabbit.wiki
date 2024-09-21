@@ -1,0 +1,4112 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>grabbit: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/LucaWolf/grabbit/channel.go (89.3%)</option>
+				
+				<option value="file1">github.com/LucaWolf/grabbit/channel_consume.go (95.1%)</option>
+				
+				<option value="file2">github.com/LucaWolf/grabbit/channel_notifiers.go (100.0%)</option>
+				
+				<option value="file3">github.com/LucaWolf/grabbit/channel_options.go (100.0%)</option>
+				
+				<option value="file4">github.com/LucaWolf/grabbit/channel_safebase.go (100.0%)</option>
+				
+				<option value="file5">github.com/LucaWolf/grabbit/channel_safewrappers.go (100.0%)</option>
+				
+				<option value="file6">github.com/LucaWolf/grabbit/clienttype_string.go (100.0%)</option>
+				
+				<option value="file7">github.com/LucaWolf/grabbit/confirmationoutcome_string.go (100.0%)</option>
+				
+				<option value="file8">github.com/LucaWolf/grabbit/connection.go (93.1%)</option>
+				
+				<option value="file9">github.com/LucaWolf/grabbit/connection_options.go (100.0%)</option>
+				
+				<option value="file10">github.com/LucaWolf/grabbit/connection_safebase.go (100.0%)</option>
+				
+				<option value="file11">github.com/LucaWolf/grabbit/connection_safewrappers.go (100.0%)</option>
+				
+				<option value="file12">github.com/LucaWolf/grabbit/consumer.go (100.0%)</option>
+				
+				<option value="file13">github.com/LucaWolf/grabbit/consumer_options.go (100.0%)</option>
+				
+				<option value="file14">github.com/LucaWolf/grabbit/error.go (100.0%)</option>
+				
+				<option value="file15">github.com/LucaWolf/grabbit/events.go (100.0%)</option>
+				
+				<option value="file16">github.com/LucaWolf/grabbit/eventtype_string.go (100.0%)</option>
+				
+				<option value="file17">github.com/LucaWolf/grabbit/general_options.go (100.0%)</option>
+				
+				<option value="file18">github.com/LucaWolf/grabbit/internal/traceutils/trace_handler.go (100.0%)</option>
+				
+				<option value="file19">github.com/LucaWolf/grabbit/internal/traceutils/trace_params_testing.go (100.0%)</option>
+				
+				<option value="file20">github.com/LucaWolf/grabbit/publisher.go (95.8%)</option>
+				
+				<option value="file21">github.com/LucaWolf/grabbit/publisher_confirmation.go (92.3%)</option>
+				
+				<option value="file22">github.com/LucaWolf/grabbit/publisher_options.go (100.0%)</option>
+				
+				<option value="file23">github.com/LucaWolf/grabbit/recordoutcome_string.go (100.0%)</option>
+				
+				<option value="file24">github.com/LucaWolf/grabbit/topology_options.go (100.0%)</option>
+				
+				<option value="file25">github.com/LucaWolf/grabbit/utils.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package grabbit
+
+import (
+        "context"
+        "fmt"
+        "sync/atomic"
+        "time"
+
+        trace "github.com/LucaWolf/grabbit/internal/traceutils"
+
+        latch "github.com/LucaWolf/go-notifying-latch"
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// Channel wraps the base amqp channel by creating a managed channel.
+type Channel struct {
+        baseChan  SafeBaseChan         // supporting amqp channel
+        conn      *Connection          // managed connection
+        paused    latch.NotifyingLatch // flow status when of publisher type
+        opt       ChannelOptions       // user parameters
+        queue     string               // currently assigned work queue
+        notifiers persistentNotifiers  // amqp channel operational notifiers
+        connected latch.NotifyingLatch // establishment internally tracked status
+        managed   latch.NotifyingLatch // managing goroutine status
+        closing   atomic.Bool          // termination requested on this side (see recover)
+}
+
+// AwaitManager waits till the managing goroutine is in the desired state or timeout expires.
+// Provided as a helper tool to confirm the lifespan of the Connection has expired
+// (no goroutine leak) when closed and not usually called from the user application layer.
+func (ch *Channel) AwaitManager(active bool, timeout time.Duration) bool <span class="cov8" title="1">{
+        return awaitOnLatch(&amp;ch.managed, ch.opt.ctx, active, timeout)
+}</span>
+
+// AwaitStatus waits till the channel is in the desired state or timeout expires.
+// Pass 'true' for testing open/ready, 'false' for testing if closed.
+//
+// This is a bit safer than [IsClosed] method since it tracks an internal state that
+// flow wraps (after) the base amqp.Channel status change.
+func (ch *Channel) AwaitStatus(established bool, timeout time.Duration) bool <span class="cov8" title="1">{
+        return awaitOnLatch(&amp;ch.connected, ch.opt.ctx, established, timeout)
+}</span>
+
+// NewChannel creates a new managed Channel with the given Connection and optional ChannelOptions.
+// There shouldn't be any need to have direct access and is recommended
+// using a [Consumer] or [Publisher] instead.
+//
+// The resulting channel inherits the events notifier, context and delayer
+// from the master connection but all can be overridden by passing options.
+// Use the 'WithChannelOption&lt;OptionName&gt;' for optionFuncs.
+//
+// Example Usage:
+//
+//          chan := NewChannel(conn,
+//            WithChannelOptionName("myChannel"),
+//            WithChannelOptionDown(Down),
+//            WithChannelOptionUp(Up),
+//                WithChannelOptionRecovering(Reattempting),
+//                WithChannelOptionNotification(dataStatusChan),
+//            WithChannelOptionContext(ctx),
+//          )
+//
+// Parameters:
+//   - conn: The Connection to associate the Channel with.
+//   - optionFuncs: An optional list of functions to modify the ChannelOptions.
+//
+// Returns: A new Channel object.
+func NewChannel(conn *Connection, optionFuncs ...func(*ChannelOptions)) *Channel <span class="cov8" title="1">{
+        opt := &amp;ChannelOptions{
+                notifier:          conn.opt.notifier,
+                name:              "chan.default",
+                delayer:           conn.opt.delayer,
+                cbNotifyPublish:   defaultNotifyPublish,
+                cbNotifyReturn:    defaultNotifyReturn,
+                cbProcessMessages: defaultPayloadProcessor,
+                ctx:               conn.opt.ctx,
+        }
+        for _, optionFunc := range optionFuncs </span><span class="cov8" title="1">{
+                optionFunc(opt)
+        }</span>
+        <span class="cov8" title="1">opt.ctx, opt.cancelCtx = context.WithCancel(opt.ctx)
+
+        ch := &amp;Channel{
+                baseChan:  SafeBaseChan{},
+                opt:       *opt,
+                conn:      conn,
+                connected: latch.NewLatch(true, opt.name),
+                managed:   latch.NewLatch(true, opt.name),
+                paused:    latch.NewLatch(false, opt.name), // active by default
+        }
+
+        // The record callback receives no channel handle, so the fallback needs the
+        // channel receiver to raise its event. A user callback set via
+        // WithChannelOptionProcessRecord is kept.
+        if ch.opt.cbProcessRecord == nil </span><span class="cov8" title="1">{
+                ch.opt.cbProcessRecord = ch.defaultRecordProcessor
+        }</span>
+
+        <span class="cov8" title="1">go func() </span><span class="cov8" title="1">{
+                ch.managed.Unlock()
+                defer ch.managed.Lock()
+
+                if !ch.reconnectLoop() </span><span class="cov0" title="0">{
+                        return
+                }</span>
+                <span class="cov8" title="1">ch.manage()</span>
+        }()
+
+        <span class="cov8" title="1">return ch</span>
+}
+
+// pause marks the channel as paused or unpaused.
+//
+// It takes a boolean value as a parameter. Server sends 'false' to suspend traffic.
+// The method raises an event to indicate whether the channel is blocked or unblocked,
+// and updates the paused value of the Channel accordingly.
+func (ch *Channel) pause(value bool) <span class="cov8" title="1">{
+        kind := EventUnBlocked
+
+        if value </span><span class="cov8" title="1">{
+                ch.paused.Unlock()
+        }</span> else<span class="cov8" title="1"> {
+                ch.paused.Lock()
+                kind = EventBlocked
+        }</span>
+
+        <span class="cov8" title="1">Event{
+                SourceType: CliChannel,
+                SourceName: ch.opt.name,
+                Kind:       kind,
+        }.raise(ch.opt.notifier)</span>
+}
+
+// manage keep the channel alive.
+//
+// It isolates all notifiers from the 'ch' object and handles various
+// cases using a select statement. It listens to the context done channel
+// to close the channel and return. It also handles other cases such as
+// paused status, published confirmations, returned messages, closed
+// errors, and cancellation reasons.
+//
+// Loop contract — the guards below fall into three groups on purpose, so that a
+// future reader can tell what may be simplified and what may not:
+//
+// Fixes (this library's own defects, see ADR-0009, ADR-0010):
+//   - the context tests at the top of each iteration and in reconnectLoop, plus
+//     the interruptible pause after a failed refreshNotifiers. Without them a
+//     healthy connection keeps rebase succeeding, so Close (or a cancelled parent
+//     context) could not stop a channel whose setup keeps failing.
+//   - a consume the broker refuses ends the loop through recover instead of being
+//     replayed forever at ~800ms per attempt.
+//   - rebase releases the base channel it displaces, so unattended recovery cannot
+//     accumulate open channels up to the broker's channel_max.
+//   - an error-less close notification is graceful only when this side asked for
+//     it: a base channel that died inside the install window (before its notifier
+//     was registered) is rebuilt instead of ending the loop with the connection
+//     still healthy (ADR-0010).
+//
+// Mitigations (amqp091-go gaps, not fixable from here):
+//   - the notifier channels are buffered (see refreshNotifiers): a delivery into an
+//     unbuffered notifier blocks the driver's per-channel dispatch goroutine and
+//     with it every RPC reply for this channel, including the one Consume waits on
+//     (amqp091-go#253). Buffering removes one trigger; it does not fix the driver.
+//   - accepted residual risk: a driver call that never returns still holds
+//     baseChan.mu, so guarded operations and Close block behind it. The driver
+//     exposes no RPC timeout, so no loop here can recover it; only dropping the
+//     connection ends the hang.
+//
+// Unchanged: caller-driven abandonment through a Down/Recovering callback
+// returning false, and through context cancellation or Close.
+//
+// Parameters:
+//   - ch: a pointer to the Channel object.
+//
+// Return type: None.
+func (ch *Channel) manage() <span class="cov8" title="1">{
+        recovering := true
+
+        for </span><span class="cov8" title="1">{
+                // Fix, not driver hardening: a cancelled context must end the loop even
+                // while the channel is still establishing. The recovering branch below
+                // never reaches the event select, and rebase keeps succeeding whenever the
+                // connection is healthy, so without this check Close (or a cancelled parent
+                // context) would leave the goroutine recovering forever (ADR-0009).
+                if ch.opt.ctx.Err() != nil </span><span class="cov0" title="0">{
+                        ch.abandon()
+                        return
+                }</span>
+
+                <span class="cov8" title="1">if recovering </span><span class="cov8" title="1">{
+                        if err := ch.refreshNotifiers(); err == nil </span><span class="cov8" title="1">{
+                                // delayed considered completion: there might be functionality
+                                // depending on consuming/publishing notifications being setup
+                                ch.connected.Unlock()
+                                recovering = false
+                        }</span> else<span class="cov8" title="1"> {
+                                // cannot do these basics even after a recovery/initial link-up?
+                                // refreshNotifiers only returns an error from the consume request
+                                // (publisher confirm failures are raised as events), so a refusal
+                                // code here is a consume the broker will keep refusing.
+                                // Fix, not driver hardening: replaying it never converges (ADR-0009).
+                                if !ch.recover(SomeErrFromError(err, true), true, consumeRefused(err)) </span><span class="cov8" title="1">{
+                                        return
+                                }</span>
+                                // Fix, not driver hardening: an interruptible retry, because a
+                                // successful rebase above must not hide an abandoned channel.
+                                // (ADR-0006 covers the connection twin.)
+                                <span class="cov0" title="0">if !delayerCompleted(ch.opt.ctx, ch.opt.delayer, 3) </span><span class="cov0" title="0">{
+                                        ch.abandon()
+                                        return
+                                }</span>
+                                <span class="cov0" title="0">continue</span>
+                        }
+                }
+
+                // must wait one of these events
+                <span class="cov8" title="1">for </span><span class="cov8" title="1">{
+                        innerLoop := false
+                        select </span>{
+                        case &lt;-ch.opt.ctx.Done():<span class="cov8" title="1">
+                                ch.abandon()
+                                return</span>
+                        case status := &lt;-ch.notifiers.Flow:<span class="cov0" title="0">
+                                ch.pause(status)</span>
+                        case confirm, notifierStatus := &lt;-ch.notifiers.Published:<span class="cov8" title="1">
+                                if notifierStatus </span><span class="cov8" title="1">{
+                                        ch.opt.cbNotifyPublish(confirm, ch)
+                                }</span>
+                        case msg, notifierStatus := &lt;-ch.notifiers.Returned:<span class="cov8" title="1">
+                                if notifierStatus </span><span class="cov8" title="1">{
+                                        ch.opt.cbNotifyReturn(msg, ch)
+                                }</span>
+                        case err, notifierStatus := &lt;-ch.notifiers.Closed:<span class="cov8" title="1">
+                                ch.baseChan.reset() // ASAP
+                                ch.connected.Lock() // ASAP
+                                if !ch.recover(SomeErrFromError(err, err != nil), notifierStatus, false) </span><span class="cov8" title="1">{
+                                        return
+                                }</span>
+                                <span class="cov8" title="1">recovering = true</span>
+                        case reason, notifierStatus := &lt;-ch.notifiers.Cancel:<span class="cov8" title="1">
+                                ch.baseChan.reset() // ASAP
+                                ch.connected.Lock() // ASAP
+                                if !ch.recover(SomeErrFromString(reason), notifierStatus, false) </span><span class="cov8" title="1">{
+                                        return
+                                }</span>
+                                <span class="cov0" title="0">recovering = true</span>
+                        // avoid a hot loop
+                        case &lt;-time.After(120 * time.Second):<span class="cov0" title="0">
+                                innerLoop = true</span>
+                        }
+                        <span class="cov8" title="1">if !innerLoop </span><span class="cov8" title="1">{
+                                break</span>
+                        }
+                }
+        }
+}
+
+// abandon closes the channel and marks it down as the manage loop exits.
+// Close is idempotent, so a channel already closed on demand (or replaced by a
+// broker error) is left as-is.
+func (ch *Channel) abandon() <span class="cov8" title="1">{
+        _ = ch.Close() // cancelCtx() called again but idempotent
+        ch.connected.Lock()
+}</span>
+
+// recover recovers from a channel error and handles the necessary events and callbacks.
+//
+// Parameters:
+//   - ch: a pointer to the Channel object.
+//   - err: an OptionalError value representing the error occurred.
+//   - notifierStatus: a boolean indicating the status of the notifier.
+//   - refused: true when err is a consume request the broker refused (see
+//     [consumeRefused]); only the consumer setup path can know this.
+//
+// Returns:
+//   - a boolean value indicating whether the recovery was successful.
+//
+// A close notifier that is already closed when it is registered carries no error,
+// exactly like a close requested through [Channel.Close]. Only the latter is
+// graceful: amqp091-go closes the receiver without an error whenever
+// [amqp.Channel.NotifyClose] is called on a channel that is already down, so an
+// error-less notification this side did not ask for means the new channel died
+// before anything was watching it — typically the connection failing while
+// topology is declared, which happens between the base channel being installed
+// and its notifiers being refreshed. Treating that as graceful would end the
+// managing goroutine with a healthy connection and a publisher that can never
+// publish again (see ADR-0010); it is recovered instead, after an interruptible
+// pause.
+//
+// A refused consume is terminal: the requested consume cannot succeed while its
+// cause stands (another exclusive consumer, a missing queue, a locked queue,
+// drifted parameters), so repeating the identical request only tears down and
+// rebuilds a channel forever. Such a refusal ends this Channel instead; see
+// ADR-0009.
+func (ch *Channel) recover(err OptionalError, notifierStatus bool, refused bool) bool <span class="cov8" title="1">{
+        // A connection closed on this side takes its channels with it: the driver
+        // broadcasts the close to every channel without an error, so the connection's
+        // own flag has to count as "requested here" too, or closing a connection would
+        // surface as a channel failure and a reconnect attempt.
+        unwatched := !refused &amp;&amp; !err.IsSet() &amp;&amp; !notifierStatus &amp;&amp;
+                !ch.closing.Load() &amp;&amp; !ch.conn.closing.Load() &amp;&amp; ch.opt.ctx.Err() == nil
+        if unwatched </span><span class="cov8" title="1">{
+                err = SomeErrFromString("channel closed before its close notifier was registered")
+        }</span>
+
+        <span class="cov8" title="1">ch.connected.Lock()
+        Event{
+                SourceType: CliChannel,
+                SourceName: ch.opt.name,
+                Kind:       EventDown,
+                Err:        err,
+        }.raise(ch.opt.notifier)
+        // abort by callback
+        if !callbackAllowedDown(ch.opt.cbDown, ch.opt.name, err) </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">if !notifierStatus </span><span class="cov8" title="1">{
+                Event{
+                        SourceType: CliChannel,
+                        SourceName: ch.opt.name,
+                        Kind:       EventClosed,
+                }.raise(ch.opt.notifier)
+        }</span>
+
+        // no err means gracefully closed on demand
+        <span class="cov8" title="1">if !err.IsSet() </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">if refused </span><span class="cov8" title="1">{
+                ch.baseChan.reset() // nothing usable left behind
+                Event{
+                        SourceType: CliChannel,
+                        SourceName: ch.opt.name,
+                        Kind:       EventUnrecoverable,
+                        Err:        err,
+                }.raise(ch.opt.notifier)
+                return false
+        }</span>
+
+        <span class="cov8" title="1">if unwatched </span><span class="cov8" title="1">{
+                // Do not spin: a connection that keeps failing while the channel is
+                // installed would otherwise rebuild a base channel at full speed.
+                // Interruptible like every other wait (ADR-0006, ADR-0009).
+                if !delayerCompleted(ch.opt.ctx, ch.opt.delayer, 1) </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+        }
+
+        <span class="cov8" title="1">return ch.reconnectLoop()</span>
+}
+
+// rebase establishes a new base channel to the AMQP server using the given configuration.
+// It sends en event notification with either EventUp or EventCannotEstablish, depending
+// on the new channel status.
+//
+// It returns a boolean value indicating whether the channel was
+// successfully established.
+func (ch *Channel) rebase(retry int) bool <span class="cov8" title="1">{
+        kind := EventUp
+        result := true
+        optError := OptionalError{}
+
+        connected := ch.conn.AwaitStatus(true, ch.opt.delayer.Delay(retry))
+        if !connected </span><span class="cov8" title="1">{
+                Event{
+                        SourceType: CliChannel,
+                        SourceName: ch.opt.name,
+                        Kind:       EventCannotEstablish,
+                        Err:        SomeErrFromString("connection recovery timeout"),
+                }.raise(ch.opt.notifier)
+                return false
+        }</span>
+
+        <span class="cov8" title="1">if super, err := ch.conn.Channel(); err != nil </span><span class="cov8" title="1">{
+                kind = EventCannotEstablish
+                optError = SomeErrFromError(err, true)
+                result = false
+        }</span> else<span class="cov8" title="1"> {
+                // Release the channel being replaced. The broker has usually closed it
+                // already, but a rebase that was not preceded by a channel-level failure
+                // would otherwise leak one open channel per attempt until the broker's
+                // channel_max trips. This is a fix, not driver hardening (see the loop
+                // contract in [Channel.manage]). Close it outside the lock: it is an amqp
+                // call and must not block guarded operations on the new base channel.
+                if previous := ch.baseChan.set(super); previous != nil &amp;&amp; !previous.IsClosed() </span><span class="cov0" title="0">{
+                        _ = previous.Close()
+                }</span>
+        }
+
+        <span class="cov8" title="1">Event{
+                SourceType: CliChannel,
+                SourceName: ch.opt.name,
+                Kind:       kind,
+                Err:        optError,
+        }.raise(ch.opt.notifier)
+        callbackDoUp(result, ch.opt.cbUp, ch.opt.name)
+
+        return result</span>
+}
+
+// reconnectLoop is a function that performs a reconnection loop for a given channel.
+//
+// The function returns a boolean value, which indicates whether the reconnection loop was successful or not.
+// A cancelled context ends the loop before the next attempt: a successful rebase
+// must not hide an abandoned channel (fix, see the loop contract in [Channel.manage]).
+func (ch *Channel) reconnectLoop() bool <span class="cov8" title="1">{
+        retry := 0
+        for </span><span class="cov8" title="1">{
+                retry = (retry + 1) % 0xFFFF
+                // not wanted
+                if !callbackAllowedRecovery(ch.opt.cbReconnect, ch.opt.name, retry) </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+                <span class="cov8" title="1">if ch.opt.ctx.Err() != nil </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+
+                <span class="cov8" title="1">if ch.rebase(retry) </span><span class="cov8" title="1">{
+                        // cannot decide (yet) which infra is critical, let the caller decide via the raised events
+                        ch.makeTopology()
+                        return true
+                }</span>
+                // context cancelled; minimum timer as we already waited the connection up in rebase
+                <span class="cov8" title="1">if !delayerCompleted(ch.opt.ctx, ch.opt.delayer, 1) </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+        }
+}
+
+// makeTopology creates topology for a channel.
+//
+// It creates a local isolated channel (chLocal) and handles any errors that occur during this process.
+// It then iterates over the topology of the channel and performs the necessary operations based on the topology configuration.
+//   - if the topology element is an exchange, it declares the exchange using the declareExchange function.
+//   - if the topology element is a queue, it declares the queue using the declareQueue function.
+//   - if the topology element is marked as a destination, it saves a copy of the name for back reference.
+//
+// Finally, it raises an event for each topology element.
+func (ch *Channel) makeTopology() <span class="cov8" title="1">{
+        // Channels are not concurrent data/usage wise!
+        // prefer using a local isolated channel.
+        chLocal, err := ch.conn.Channel()
+        if err != nil </span><span class="cov8" title="1">{
+                Event{
+                        SourceType: CliChannel,
+                        SourceName: "topology.auto",
+                        Kind:       EventCannotEstablish,
+                        Err:        SomeErrFromError(err, true),
+                }.raise(ch.opt.notifier)
+                return
+        }</span>
+        <span class="cov8" title="1">defer chLocal.Close()
+
+        for _, t := range ch.opt.topology </span><span class="cov8" title="1">{
+                if !t.Declare </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">var name string
+                var optError OptionalError
+
+                if t.IsExchange </span><span class="cov8" title="1">{
+                        err := declareExchange(ch.opt.ctx, chLocal, t)
+                        optError = SomeErrFromError(err, err != nil)
+                        name = t.Name
+                }</span> else<span class="cov8" title="1"> {
+                        queue, err := declareQueue(ch.opt.ctx, chLocal, t)
+                        optError = SomeErrFromError(err, err != nil)
+                        name = queue.Name
+                }</span>
+                // save a copy for back reference
+                <span class="cov8" title="1">if t.IsDestination </span><span class="cov8" title="1">{
+                        ch.baseChan.mu.Lock()
+                        ch.queue = name
+                        ch.baseChan.mu.Unlock()
+                }</span>
+
+                <span class="cov8" title="1">Event{
+                        SourceType: CliChannel,
+                        SourceName: ch.opt.name,
+                        TargetName: t.Name,
+                        Kind:       EventDefineTopology,
+                        Err:        optError,
+                }.raise(ch.opt.notifier)</span>
+        }
+}
+
+// declareExchange is a function that declares an exchange in RabbitMQ.
+//
+// It takes in a *amqp.Channel and a *TopologyOptions as parameters.
+// It returns an error if the exchange declaration fails or the any binding fails.
+func declareExchange(ctx context.Context, ch *amqp.Channel, t *TopologyOptions) error <span class="cov8" title="1">{
+        if t.Kind == "" </span><span class="cov8" title="1">{ // default
+                t.Kind = "direct"
+        }</span>
+        <span class="cov8" title="1">err := ch.ExchangeDeclare(t.Name, t.Kind, t.Durable, t.AutoDelete, t.Internal, t.NoWait, t.Args)
+        trace.ExchangeDeclare(ctx, t.Name, t.Kind, t.Durable, t.AutoDelete, t.Internal, t.NoWait, t.Args)
+        if err == nil &amp;&amp; t.Bind.Enabled </span><span class="cov0" title="0">{
+                source, destination := t.GetRouting()
+                err = ch.ExchangeBind(destination, t.Bind.Key, source, t.Bind.NoWait, t.Bind.Args)
+                trace.ExchangeBind(ctx, destination, t.Bind.Key, source, t.Bind.NoWait, t.Bind.Args)
+        }</span>
+
+        <span class="cov8" title="1">return err</span>
+}
+
+// declareQueue declares a queue and performs additional operations if successful.
+//
+// Parameters:
+//   - ch: Pointer to an amqp.Channel object.
+//   - t: Pointer to a TopologyOptions object.
+//
+// Returns:
+//   - amqp.Queue: The declared queue.
+//   - error: set if issues with the declaration or any queue binding operations.
+func declareQueue(ctx context.Context, ch *amqp.Channel, t *TopologyOptions) (amqp.Queue, error) <span class="cov8" title="1">{
+        queue, err := ch.QueueDeclare(t.Name, t.Durable, t.AutoDelete, t.Exclusive, t.NoWait, t.Args)
+        trace.QueueDeclare(ctx, t.Name, t.Durable, t.AutoDelete, t.Exclusive, t.NoWait, t.Args)
+        if err == nil </span><span class="cov8" title="1">{
+                // sometimes the assigned name comes back empty. This is an indication of conn errors
+                if len(queue.Name) == 0 </span><span class="cov0" title="0">{
+                        err = fmt.Errorf("cannot declare durable (%v) queue %s", t.Durable, t.Name)
+                }</span> else<span class="cov8" title="1"> if t.Bind.Enabled </span><span class="cov8" title="1">{
+                        err = ch.QueueBind(queue.Name, t.Bind.Key, t.Bind.Peer, t.Bind.NoWait, t.Bind.Args)
+                        trace.QueueBind(ctx, queue.Name, t.Bind.Key, t.Bind.Peer, t.Bind.NoWait, t.Bind.Args)
+                }</span>
+        }
+
+        <span class="cov8" title="1">return queue, err</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package grabbit
+
+import (
+        "errors"
+        "sync"
+        "time"
+
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// AMQP channel-level reply codes with which a broker refuses a `basic.consume`.
+// See https://www.rabbitmq.com/docs/amqp-0-9-1-errata#soft-errors.
+const (
+        codeAccessRefused      = 403 // not permitted, e.g. queue "in exclusive use"
+        codeNotFound           = 404 // queue does not exist
+        codeResourceLocked     = 405 // queue is exclusive to another connection
+        codePreconditionFailed = 406 // queue/consumer arguments do not match
+)
+
+// consumeRefused reports whether the broker refused a consume request with one
+// of the codes above.
+//
+// The rejection is permanent while its cause stands and it is reported as a
+// channel-level exception, so the broker closes the whole channel. Retrying the
+// same request re-runs the whole recovery cycle (new channel, topology
+// re-declaration, identical refusal) without ever converging, therefore the
+// recovery loop stops instead (see ADR-0009).
+//
+// Only these four codes qualify. 5xx codes are connection-level hard errors that
+// the connection loop already handles, 530 (not-allowed) is a virtual-host
+// permission issue answered by reconnecting, and 504 (channel-error) is a
+// protocol/transport condition.
+//
+// The check is deliberately caller-scoped: the same codes reaching the channel
+// through the close notifier (a publish denied, an exchange or queue deleted under
+// a running component) stay recoverable, because re-declaring the topology can
+// repair them.
+func consumeRefused(err error) bool <span class="cov8" title="1">{
+        var failure *amqp.Error
+        if !errors.As(err, &amp;failure) </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">switch failure.Code </span>{
+        case codeAccessRefused, codeNotFound, codeResourceLocked, codePreconditionFailed:<span class="cov8" title="1">
+                return true</span>
+        }
+
+        <span class="cov8" title="1">return false</span>
+}
+
+// consumer sets up the amqp Deliveries feed for the given channel
+// (wraps the amqp.Channel.Consume method after setting the QoS).
+func (ch *Channel) consumer() (&lt;-chan amqp.Delivery, error) <span class="cov8" title="1">{
+        if err := ch.Qos(ch.opt.implParams.PrefetchCount, ch.opt.implParams.PrefetchSize, ch.opt.implParams.QosGlobal); err != nil </span><span class="cov0" title="0">{
+                Event{
+                        SourceType: CliChannel,
+                        SourceName: ch.opt.name,
+                        Kind:       EventQos,
+                        Err:        SomeErrFromError(err, true),
+                }.raise(ch.opt.notifier)
+        }</span>
+        // overwrite the passed queue to consume with the server assigned value
+        <span class="cov8" title="1">qName := ch.opt.implParams.ConsumerQueue
+        if len(ch.queue) != 0 </span><span class="cov8" title="1">{
+                qName = ch.queue // only when IsDestination
+        }</span>
+
+        <span class="cov8" title="1">consumer, err := ch.ConsumeWithContext(ch.opt.ctx, qName,
+                ch.opt.implParams.ConsumerName,
+                ch.opt.implParams.ConsumerAutoAck,
+                ch.opt.implParams.ConsumerExclusive,
+                ch.opt.implParams.ConsumerNoLocal,
+                ch.opt.implParams.ConsumerNoWait,
+                ch.opt.implParams.ConsumerArgs)
+
+        if err != nil </span><span class="cov8" title="1">{
+                Event{
+                        SourceType: CliChannel,
+                        SourceName: ch.opt.name,
+                        Kind:       EventConsume,
+                        Err:        SomeErrFromError(err, true),
+                }.raise(ch.opt.notifier)
+        }</span>
+
+        <span class="cov8" title="1">return consumer, err</span>
+}
+
+// gobble runs the consumer function.
+//
+// It consumes messages from the given channel and processes them.
+// When messages are received, they are stored in a slice called messages and processed when
+// the number of messages reaches a certain count or the prefetch timeout is reached.
+//
+// Parameters:
+//   - consumer: a channel of amqp.Delivery for receiving messages.
+func (ch *Channel) gobble(consumer &lt;-chan amqp.Delivery) <span class="cov8" title="1">{
+        var props DeliveriesProperties
+        mustAck := !ch.opt.implParams.ConsumerAutoAck
+        messages := make([]DeliveryData, 0, ch.opt.implParams.PrefetchCount)
+        _, transitions := ch.connected.Details()
+
+        for </span><span class="cov8" title="1">{
+                select </span>{
+                case &lt;-ch.opt.ctx.Done():<span class="cov8" title="1"> // main chan and notifiers.Consumers should also be gone
+                        if len(messages) != 0 </span><span class="cov8" title="1">{
+                                // conn/chan are gone, cannot ACK/NAK anyways
+                                ch.opt.cbProcessMessages(&amp;props, messages, false, ch)
+                        }</span>
+                        <span class="cov8" title="1">return</span>
+                case msg, ok := &lt;-consumer:<span class="cov8" title="1"> // notifiers data
+                        if !ok </span><span class="cov8" title="1">{
+                                if len(messages) != 0 </span><span class="cov8" title="1">{
+                                        // conn/chan are gone, cannot ACK/NAK anyways
+                                        ch.opt.cbProcessMessages(&amp;props, messages, false, ch)
+                                }</span>
+                                <span class="cov8" title="1">return</span>
+                        }
+
+                        // set deliveries property to first in the batch (all the same common header)
+                        <span class="cov8" title="1">if len(messages) == 0 </span><span class="cov8" title="1">{
+                                props = DeliveryPropsFrom(&amp;msg)
+                        }</span>
+                        // set data payload
+                        <span class="cov8" title="1">messages = append(messages, DeliveryDataFrom(&amp;msg))
+
+                        // process
+                        if len(messages) == ch.opt.implParams.PrefetchCount </span><span class="cov8" title="1">{
+                                if len(messages) != 0 </span><span class="cov8" title="1">{
+                                        // if link is still on, this test flies through.
+                                        // If broken then a small delay won't mater anyway since we're recovering and
+                                        // quite possibly client is dumping (want delivered again) this batch
+                                        mustAck = mustAck &amp;&amp; ch.AwaitStatus(true, 100*time.Millisecond)
+                                        if _, current := ch.connected.Details(); transitions != current </span><span class="cov0" title="0">{
+                                                // cannot push ACK if recoverying (fails sending) or recovered (new channel)
+                                                mustAck = false
+                                        }</span>
+                                        <span class="cov8" title="1">ch.opt.cbProcessMessages(&amp;props, messages, mustAck, ch)</span>
+                                }
+                                <span class="cov8" title="1">messages = make([]DeliveryData, 0, ch.opt.implParams.PrefetchCount)</span>
+                        }
+
+                case &lt;-time.After(ch.opt.implParams.PrefetchTimeout):<span class="cov8" title="1">
+                        kind := EventDataExhausted
+
+                        if len(messages) != 0 </span><span class="cov8" title="1">{
+                                kind = EventDataPartial
+                                // if link is still on this test flies through.
+                                // If broken then a small delay won't mater anyway since we're recovering and
+                                // quite possibly client is dumping (want delivered again) this batch
+                                mustAck = mustAck &amp;&amp; ch.AwaitStatus(true, 100*time.Millisecond)
+                                if _, current := ch.connected.Details(); transitions != current </span><span class="cov0" title="0">{
+                                        // cannot push ACK if recoverying (fails sending) or recovered (new channel)
+                                        mustAck = false
+                                }</span>
+                                <span class="cov8" title="1">ch.opt.cbProcessMessages(&amp;props, messages, mustAck, ch)
+                                messages = make([]DeliveryData, 0, ch.opt.implParams.PrefetchCount)</span>
+                        }
+
+                        <span class="cov8" title="1">Event{
+                                SourceType: CliChannel,
+                                SourceName: ch.opt.name,
+                                Kind:       kind,
+                        }.raise(ch.opt.notifier)</span>
+                }
+        }
+}
+
+// gobbleRecords runs the per-record concurrent dispatch loop for one recovery
+// generation.
+//
+// It spawns ProcessorConcurrency workers that pull deliveries directly from the
+// AMQP feed (no dispatcher goroutine and no internal work channel), then joins
+// the pool before returning. Workers exit on feed close (generation end) or
+// context cancellation, between records. Recovery does not cancel the channel
+// context, so feed close is the normal generation-end signal; in-flight user
+// code is never aborted.
+func (ch *Channel) gobbleRecords(consumer &lt;-chan amqp.Delivery) <span class="cov8" title="1">{
+        workers := ch.opt.implParams.ProcessorConcurrency
+        if workers &lt;= 0 </span><span class="cov8" title="1">{
+                return
+        }</span>
+
+        <span class="cov8" title="1">var pool sync.WaitGroup
+        pool.Add(workers)
+        for range workers </span><span class="cov8" title="1">{
+                go func() </span><span class="cov8" title="1">{
+                        defer pool.Done()
+                        ch.recordWorker(consumer)
+                }</span>()
+        }
+
+        // "gobble returned implies no outstanding user code" holds, delayed by at
+        // most one record per worker.
+        <span class="cov8" title="1">pool.Wait()</span>
+}
+
+// recordWorker is one worker of the per-record pool. It selects on exactly the
+// deliveries feed and context cancellation; there is no timer arm on this path.
+func (ch *Channel) recordWorker(consumer &lt;-chan amqp.Delivery) <span class="cov8" title="1">{
+        for </span><span class="cov8" title="1">{
+                select </span>{
+                case &lt;-ch.opt.ctx.Done():<span class="cov8" title="1">
+                        return</span>
+                case msg, ok := &lt;-consumer:<span class="cov8" title="1">
+                        if !ok </span><span class="cov8" title="1">{
+                                return
+                        }</span>
+
+                        // Snapshot the generation before running user code: a transition that
+                        // lands while the record is being processed must prevent the settle
+                        // from hitting the new channel.
+                        <span class="cov8" title="1">_, transitions := ch.connected.Details()
+
+                        props := DeliveryPropsFrom(&amp;msg)
+                        message := DeliveryDataFrom(&amp;msg)
+
+                        process := ch.opt.cbProcessRecord
+                        if process == nil </span><span class="cov8" title="1">{
+                                process = ch.defaultRecordProcessor
+                        }</span>
+                        <span class="cov8" title="1">outcome := process(&amp;props, message)
+
+                        ch.settleRecord(message.DeliveryTag, outcome, transitions)</span>
+                }
+        }
+}
+
+// settleRecord is the single place that executes a record outcome on the wire.
+//
+// Ack-worthiness is re-derived per record from ConsumerAutoAck (nothing sticky
+// crosses records). The connected latch is then re-checked without blocking: if
+// the channel is down, or its transition counter moved past the record's
+// generation, the wire call is skipped and the record is left unacknowledged for
+// redelivery. The one tolerated step is the establishment Unlock, which can land
+// between a delivery being pulled and its settle: snapshot values are even before
+// establishment and odd once connected, so exactly one even-&gt;odd step is the
+// same generation still coming up.
+//
+// Exactly one of Ack(tag,false) / Nack(tag,false,true) / Nack(tag,false,false)
+// is issued. A Reject would be wire-equivalent to the drop Nack and is
+// deliberately not a third path. The TOCTOU window between this check and the
+// wire call stays narrowed, not closed (see ADR-0008).
+func (ch *Channel) settleRecord(tag uint64, outcome RecordOutcome, transitions uint64) <span class="cov8" title="1">{
+        if ch.opt.implParams.ConsumerAutoAck </span><span class="cov8" title="1">{
+                return
+        }</span>
+        <span class="cov8" title="1">if ch.connected.Locked() </span><span class="cov8" title="1">{
+                return
+        }</span>
+        <span class="cov8" title="1">if _, current := ch.connected.Details(); current != transitions </span><span class="cov8" title="1">{
+                // Allow only the establishment step for a record pulled while the latch
+                // was still locked; any other change means a different generation.
+                if transitions%2 != 0 || current != transitions+1 </span><span class="cov8" title="1">{
+                        return
+                }</span>
+        }
+
+        <span class="cov8" title="1">switch outcome </span>{
+        case RecordAck:<span class="cov8" title="1">
+                _ = ch.Ack(tag, false)</span>
+        case RecordNackDrop:<span class="cov0" title="0">
+                _ = ch.Nack(tag, false, false)</span>
+        default:<span class="cov8" title="1"> // RecordNackRequeue and any unknown outcome fail safe
+                _ = ch.Nack(tag, false, true)</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package grabbit
+
+import (
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// persistentNotifiers are go channels that have the lifespan of the Channel. Only
+// need obtainig once for new amqp channels (like initial setup or recovering).
+type persistentNotifiers struct {
+        Published chan amqp.Confirmation // publishing confirmation
+        Returned  chan amqp.Return       // returned messages
+        Flow      chan bool              // flow control
+        Closed    chan *amqp.Error       // channel closed
+        Cancel    chan string            // channel cancelled
+        Consumer  &lt;-chan amqp.Delivery   // message intake
+}
+
+// notifiers refreshes the amqp notifiers of a channel.
+// For publisher channels, it sets up notifiers for various events such as channel closure, cancellation, flow control, publishing confirmation,
+// and returned messages. It also calls the Confirm method on baseChan.super to enable publisher confirms.
+// For consumer channels, it calls the consumerSetup function to perform setup actions, and then starts a goroutine to run the consumer.
+func (ch *Channel) refreshNotifiers() error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                // common notifiers
+                // Buffered: on an error teardown the amqp channel's shutdown broadcasts the
+                // close error before Close returns. On the context-cancellation path
+                // manage is inside Close rather than selecting on this channel, so an
+                // unbuffered send would deadlock shutdown (and any worker settling a
+                // record behind the base channel mutex).
+                ch.notifiers.Closed = ch.baseChan.super.NotifyClose(make(chan *amqp.Error, 1))
+                // Buffered for the same reason as Closed: the amqp dispatch goroutine
+                // blocks while delivering a basic.cancel, and this channel is only read
+                // from manage's event select, which is not running during recovery. An
+                // unbuffered hand-off there stops every RPC reply for this channel,
+                // including the one Consume is waiting for (amqp091-go issue #253).
+                // Mitigation of a driver gap, not a fix — see the loop contract in manage.
+                ch.notifiers.Cancel = ch.baseChan.super.NotifyCancel(make(chan string, 1))
+                // publishers specific
+                if ch.opt.implParams.IsPublisher </span><span class="cov8" title="1">{
+                        // Buffered for the same reason: Flow/Return are delivered by the same
+                        // dispatch goroutine that must keep answering RPCs while a publish
+                        // callback runs in manage (driver mitigation, see manage's contract).
+                        ch.notifiers.Flow = ch.baseChan.super.NotifyFlow(make(chan bool, 1))
+                        ch.notifiers.Returned = ch.baseChan.super.NotifyReturn(make(chan amqp.Return, 1))
+
+                        // zero channel capacity indicates client disables confirmations
+                        if ch.opt.implParams.ConfirmationCount &gt; 0 </span><span class="cov8" title="1">{
+                                ch.notifiers.Published = ch.baseChan.super.NotifyPublish(
+                                        make(chan amqp.Confirmation, ch.opt.implParams.ConfirmationCount),
+                                )
+                                if err := ch.baseChan.super.Confirm(ch.opt.implParams.ConfirmationNoWait); err != nil </span><span class="cov8" title="1">{
+                                        Event{
+                                                SourceType: CliChannel,
+                                                SourceName: ch.opt.name,
+                                                Kind:       EventConfirm,
+                                                Err:        SomeErrFromError(err, true),
+                                        }.raise(ch.opt.notifier)
+                                }</span>
+                        }
+                }
+        }
+        <span class="cov8" title="1">ch.baseChan.mu.Unlock()
+        // consumers specific have own baseChan.super protection
+        if ch.opt.implParams.IsConsumer </span><span class="cov8" title="1">{
+                var err error
+                if ch.notifiers.Consumer, err = ch.consumer(); err != nil </span><span class="cov8" title="1">{
+                        return err
+                }</span>
+                // The dispatch model is fixed at construction: zero or negative keeps the
+                // sequential batch loop unchanged; positive selects per-record workers.
+                <span class="cov8" title="1">if ch.opt.implParams.ProcessorConcurrency &gt; 0 </span><span class="cov8" title="1">{
+                        go ch.gobbleRecords(ch.notifiers.Consumer)
+                }</span> else<span class="cov8" title="1"> {
+                        go ch.gobble(ch.notifiers.Consumer)
+                }</span>
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package grabbit
+
+import (
+        "context"
+)
+
+// ChanUsageParameters embeds [PublisherUsageOptions] and [ConsumerUsageOptions].
+// It is a private member of the ChannelOptions and can be passed
+// via [WithChannelOptionUsageParams].
+type ChanUsageParameters struct {
+        PublisherUsageOptions
+        ConsumerUsageOptions
+}
+
+// ChannelOptions represents the options for configuring a channel.
+type ChannelOptions struct {
+        notifier          chan Event              // feedback channel
+        name              string                  // tag for this channel
+        delayer           DelayProvider           // how much to wait between re-attempts
+        cbDown            CallbackWhenDown        // callback on conn lost
+        cbUp              CallbackWhenUp          // callback when conn recovered
+        cbReconnect       CallbackWhenRecovering  // callback when recovering
+        cbNotifyPublish   CallbackNotifyPublish   // publish notification handler
+        cbNotifyReturn    CallbackNotifyReturn    // returned message notification handler
+        cbProcessMessages CallbackProcessMessages // user defined message processing routine
+        cbProcessRecord   CallbackProcessRecord   // user defined per-record processing routine (concurrent path)
+        topology          []*TopologyOptions      // the _whole_ infrastructure involved as array of queues and exchanges
+        implParams        ChanUsageParameters     // implementation trigger for publishers or consumers
+        ctx               context.Context         // cancellation context
+        cancelCtx         context.CancelFunc      // aborts the reconnect loop
+}
+
+// WithChannelOptionDown stores the application space callback for
+// channel's down events.
+func WithChannelOptionDown(down CallbackWhenDown) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.cbDown = down
+        }</span>
+}
+
+// WithChannelOptionUp stores the application space callback for
+// channel's established events.
+func WithChannelOptionUp(up CallbackWhenUp) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.cbUp = up
+        }</span>
+}
+
+// WithChannelOptionRecovering stores the application space callback for
+// channel's recovering events.
+func WithChannelOptionRecovering(recover CallbackWhenRecovering) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.cbReconnect = recover
+        }</span>
+}
+
+// WithChannelOptionContext stores the application provided context.
+// Cancelling this context will terminate the recovery loop, thus closing down the channel.
+func WithChannelOptionContext(ctx context.Context) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.ctx = ctx
+        }</span>
+}
+
+// WithChannelOptionDelay stores the application provided
+// delay (between re-connection attempts) policy. An example of
+// [DelayProvider] could be an exponential timeout routine based on the
+// retry parameter.
+func WithChannelOptionDelay(delayer DelayProvider) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.delayer = delayer
+        }</span>
+}
+
+// WithChannelOptionName assigns a tag to this channel.
+func WithChannelOptionName(name string) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.name = name
+        }</span>
+}
+
+// WithChannelOptionNotification stores the application provided
+// [Event] receiver to handle various alerts about the channel status.
+func WithChannelOptionNotification(ch chan Event) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.notifier = ch
+        }</span>
+}
+
+// WithChannelOptionTopology stores the application provided topology options for a channel.
+func WithChannelOptionTopology(topology []*TopologyOptions) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.topology = topology
+        }</span>
+}
+
+// WithChannelOptionNotifyPublish stores the application provided handler
+// for publish events notifications .
+func WithChannelOptionNotifyPublish(publishNotifier CallbackNotifyPublish) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.cbNotifyPublish = publishNotifier
+        }</span>
+}
+
+// WithChannelOptionNotifyReturn stores the application provided handler
+// for a returned notifications.
+func WithChannelOptionNotifyReturn(returnNotifier CallbackNotifyReturn) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.cbNotifyReturn = returnNotifier
+        }</span>
+}
+
+// WithChannelOptionProcessor stores the application provided handler
+// for processing received messages.
+func WithChannelOptionProcessor(proc CallbackProcessMessages) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.cbProcessMessages = proc
+        }</span>
+}
+
+// WithChannelOptionProcessRecord stores the application provided handler for
+// processing individual messages on the per-record concurrent path
+// (see [ConsumerOptions.WithProcessorConcurrency]).
+//
+// The record callback is used only when ProcessorConcurrency is positive on the
+// channel's consumer usage parameters. At zero the batch callback registered via
+// [WithChannelOptionProcessor] is used and this one is ignored.
+func WithChannelOptionProcessRecord(proc CallbackProcessRecord) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.cbProcessRecord = proc
+        }</span>
+}
+
+// WithChannelOptionUsageParams stores the provided usage parameters for the specific channel type.
+//
+// It takes a parameter of type ChanUsageParameters and returns a function that takes a pointer to a ChannelOptions struct.
+func WithChannelOptionUsageParams(params ChanUsageParameters) func(options *ChannelOptions) <span class="cov8" title="1">{
+        return func(options *ChannelOptions) </span><span class="cov8" title="1">{
+                options.implParams = params
+
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package grabbit
+
+import (
+        "sync"
+
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// SafeBaseChan wraps in a concurrency safe way the low level amqp.Channel.
+type SafeBaseChan struct {
+        super *amqp.Channel // core channel
+        mu    sync.RWMutex  // makes this concurrent safe
+}
+
+// IsSet checks whether the SafeBaseChan's super field is set.
+//
+// It does this by acquiring a read lock on the SafeBaseChan's mutex
+// and then deferring its release.
+//
+// Returns true if the super field is not nil, false otherwise.
+func (c *SafeBaseChan) IsSet() bool <span class="cov8" title="1">{
+        c.RLock()
+        defer c.RUnlock()
+
+        return c.super != nil
+}</span>
+
+// Super returns the low level amqp channel for direct interactions.
+// Use sparingly and prefer using the predefined [Channel] wrapping methods instead.
+// Pair usage with the locking/unlocking routines for safety!
+func (c *SafeBaseChan) Super() *amqp.Channel <span class="cov8" title="1">{
+        c.RLock()
+        defer c.RUnlock()
+
+        return c.super
+}</span>
+
+// Lock acquires locking of the low level channel [Super] for amqp operations.
+// Use sparingly and fast as this locks-out the channel recovery!
+func (c *SafeBaseChan) Lock() <span class="cov8" title="1">{
+        c.mu.Lock()
+}</span>
+
+// Unlock releases the low level channel [Super] lock.
+func (c *SafeBaseChan) Unlock() <span class="cov8" title="1">{
+        c.mu.Unlock()
+}</span>
+
+// RLock acquires read locking of the low level channel [Super] for amqp operations.
+// Use sparingly and fast as this locks-out the channel recovery!
+func (c *SafeBaseChan) RLock() <span class="cov8" title="1">{
+        c.mu.RLock()
+}</span>
+
+// RUnlock releases the low level channel [Super] read lock.
+func (c *SafeBaseChan) RUnlock() <span class="cov8" title="1">{
+        c.mu.RUnlock()
+}</span>
+
+// set is a private method for updating the super channel (post recovery).
+// It returns the channel it displaced, or nil when there was none, so callers that
+// need to release it can; callers without that need (e.g. [SafeBaseChan.reset])
+// just discard the result.
+func (c *SafeBaseChan) set(super *amqp.Channel) *amqp.Channel <span class="cov8" title="1">{
+        c.mu.Lock()
+        defer c.mu.Unlock()
+
+        previous := c.super
+        c.super = super
+
+        return previous
+}</span>
+
+// reset is a private method for removing the current super channel (pre-recovery)
+func (c *SafeBaseChan) reset() <span class="cov8" title="1">{
+        c.set(nil)
+}</span>
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package grabbit
+
+import (
+        "context"
+
+        trace "github.com/LucaWolf/grabbit/internal/traceutils"
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// IsPaused returns a publisher's flow status of the base channel.
+func (ch *Channel) IsPaused() bool <span class="cov8" title="1">{
+        return ch.paused.Locked()
+}</span>
+
+// IsClosed safely wraps the base channel IsClosed.
+func (ch *Channel) IsClosed() bool <span class="cov8" title="1">{
+        ch.baseChan.mu.RLock()
+        defer ch.baseChan.mu.RUnlock()
+
+        return ch.baseChan.super == nil || ch.baseChan.super.IsClosed()
+}</span>
+
+// Close safely wraps the amqp channel Close and terminates the maintenance loop.
+// The inner base channel is reset and the context is cancelled. Operation is idempotent
+// to mirror the base amqp library contract.
+func (ch *Channel) Close() error <span class="cov8" title="1">{
+        // Recorded before the base channel is touched: the managing goroutine may
+        // observe the close notification (which carries no error) before the context
+        // is cancelled below, and must still read this as a close on demand (ADR-0010).
+        ch.closing.Store(true)
+
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        var err error
+
+        // FIXME await all confirmations
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err = ch.baseChan.super.Close()
+                ch.baseChan.super = nil
+        }</span>
+        <span class="cov8" title="1">ch.opt.cancelCtx()
+        // FIXME consume all confirmations
+
+        return err</span>
+}
+
+// Cancel wraps safely the base channel cancellation.
+// Unlike Close, Cancel is not idempotent.
+func (ch *Channel) Cancel(consumer string, noWait bool) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.Cancel(consumer, noWait)
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// Reject safely wraps the base channel Ack.
+func (ch *Channel) Reject(tag uint64, requeue bool) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.Reject(tag, requeue)
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// Ack safely wraps the base channel Ack.
+func (ch *Channel) Ack(tag uint64, multiple bool) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.Ack(tag, multiple)
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// Nack safely wraps the base channel Nak.
+func (ch *Channel) Nack(tag uint64, multiple bool, requeue bool) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.Nack(tag, multiple, requeue)
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// QueueDeclarePassive safely wraps the base channel QueueDeclarePassive.
+func (ch *Channel) QueueDeclarePassive(name string, durable, autoDelete, exclusive, noWait bool, args amqp.Table) (amqp.Queue, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                resuult, err := ch.baseChan.super.QueueDeclarePassive(name, durable, autoDelete, exclusive, noWait, args)
+                trace.QueueDeclarePassive(ch.opt.ctx, name, durable, autoDelete, exclusive, noWait, args)
+                return resuult, err
+        }</span>
+        <span class="cov8" title="1">return amqp.Queue{}, amqp.ErrClosed</span>
+}
+
+// PublishWithContext safely wraps the base channel PublishWithContext.
+func (ch *Channel) PublishWithContext(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result := ch.baseChan.super.PublishWithContext(ctx, exchange, key, mandatory, immediate, msg)
+                trace.PublishWithContext(ctx, exchange, key, mandatory, immediate, msg)
+                return result
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// PublishWithDeferredConfirmWithContext safely wraps the base channel PublishWithDeferredConfirmWithContext.
+func (ch *Channel) PublishWithDeferredConfirmWithContext(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) (*amqp.DeferredConfirmation, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result, err := ch.baseChan.super.PublishWithDeferredConfirmWithContext(ctx, exchange, key, mandatory, immediate, msg)
+                trace.PublishWithDeferredConfirmWithContext(ctx, exchange, key, mandatory, immediate, msg)
+                return result, err
+        }</span>
+        <span class="cov8" title="1">return nil, amqp.ErrClosed</span>
+}
+
+// QueuePurge safely wraps the base channel QueuePurge.
+func (ch *Channel) QueuePurge(name string, noWait bool) (int, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result, err := ch.baseChan.super.QueuePurge(name, noWait)
+                trace.QueuePurge(ch.opt.ctx, name, noWait)
+                return result, err
+        }</span>
+        <span class="cov8" title="1">return 0, amqp.ErrClosed</span>
+}
+
+// GetNextPublishSeqNo safely wraps the base channel GetNextPublishSeqNo
+func (ch *Channel) GetNextPublishSeqNo() uint64 <span class="cov8" title="1">{
+        ch.baseChan.mu.RLock()
+        defer ch.baseChan.mu.RUnlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.GetNextPublishSeqNo()
+        }</span>
+        <span class="cov8" title="1">return 0</span>
+}
+
+// QueueDelete safely wraps the base channel QueueDelete.
+func (ch *Channel) QueueDelete(name string, ifUnused, ifEmpty, noWait bool) (int, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result, err := ch.baseChan.super.QueueDelete(name, ifUnused, ifEmpty, noWait)
+                trace.QueueDelete(ch.opt.ctx, name, ifUnused, ifEmpty, noWait)
+                return result, err
+        }</span>
+        <span class="cov8" title="1">return 0, amqp.ErrClosed</span>
+}
+
+// QueueDeclare safely wraps the base channel QueueDeclare.
+// Prefer using the [QueueDeclareWithTopology] instead; that also supports bindings, see [TopologyOptions]
+func (ch *Channel) QueueDeclare(name string, durable, autoDelete, exclusive, noWait bool, args amqp.Table) (amqp.Queue, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result, err := ch.baseChan.super.QueueDeclare(name, durable, autoDelete, exclusive, noWait, args)
+                trace.QueueDeclare(ch.opt.ctx, name, durable, autoDelete, exclusive, noWait, args)
+                return result, err
+        }</span>
+        <span class="cov8" title="1">return amqp.Queue{}, amqp.ErrClosed</span>
+}
+
+// ExchangeDelete safely wraps the base channel ExchangeDelete.
+func (ch *Channel) ExchangeDelete(name string, ifUnused, noWait bool) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result := ch.baseChan.super.ExchangeDelete(name, ifUnused, noWait)
+                trace.ExchangeDelete(ch.opt.ctx, name, ifUnused, noWait)
+                return result
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// ExchangeDeclare safely wraps the base channel ExchangeDeclare
+// Prefer using the [ExchangeDeclareWithTopology] instead; that also supports bindings, see [TopologyOptions]
+func (ch *Channel) ExchangeDeclare(name, kind string, durable, autoDelete, internal, noWait bool, args amqp.Table) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result := ch.baseChan.super.ExchangeDeclare(name, kind, durable, autoDelete, internal, noWait, args)
+                trace.ExchangeDeclare(ch.opt.ctx, name, kind, durable, autoDelete, internal, noWait, args)
+                return result
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// Qos safely wraps the base channel Qos method, setting quality of service parameters.
+func (ch *Channel) Qos(prefetchCount, prefetchSize int, global bool) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result := ch.baseChan.super.Qos(prefetchCount, prefetchSize, global)
+                trace.Qos(ch.opt.ctx, prefetchCount, prefetchSize, global)
+                return result
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// Consume safely wraps the base channel Consume.
+func (ch *Channel) Consume(queue, consumer string, autoAck, exclusive, noLocal, noWait bool, args amqp.Table) (&lt;-chan amqp.Delivery, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result, err := ch.baseChan.super.Consume(queue, consumer, autoAck, exclusive, noLocal, noWait, args)
+                trace.Consume(ch.opt.ctx, queue, consumer, autoAck, exclusive, noLocal, noWait, args)
+                return result, err
+        }</span>
+        <span class="cov8" title="1">return nil, amqp.ErrClosed</span>
+}
+
+// QueueDeclareWithTopology safely declares a desired queue as described in the parameter;
+// see [TopologyOptions]
+func (ch *Channel) QueueDeclareWithTopology(t *TopologyOptions) (amqp.Queue, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return declareQueue(ch.opt.ctx, ch.baseChan.super, t)
+        }</span>
+        <span class="cov8" title="1">return amqp.Queue{}, amqp.ErrClosed</span>
+}
+
+// ExchangeDeclareWithTopology safely declares a desired exchange as described in the parameter;
+// see [TopologyOptions]
+func (ch *Channel) ExchangeDeclareWithTopology(t *TopologyOptions) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return declareExchange(ch.opt.ctx, ch.baseChan.super, t)
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// Queue returns the active (as indicated by [IsDestination] option in topology options) queue name.
+// Useful for finding the server assigned name.
+func (ch *Channel) Queue() string <span class="cov8" title="1">{
+        ch.baseChan.mu.RLock()
+        defer ch.baseChan.mu.RUnlock()
+
+        return ch.queue
+}</span>
+
+// Name returns the tag defined originally when creating this channel
+func (ch *Channel) Name() string <span class="cov8" title="1">{
+        return ch.opt.name
+}</span>
+
+// Channel returns the low level library channel for further direct access to its Super() low level channel.
+// Use sparingly and prefer using the predefined [Channel] wrapping methods instead.
+// Pair usage with the provided full [Lock][Unlock] or read [RLock][RUnlock]
+// locking/unlocking mechanisms for safety!
+func (ch *Channel) Channel() *SafeBaseChan <span class="cov8" title="1">{
+        return &amp;ch.baseChan
+}</span>
+
+// NotifyClose safely wraps the base channel NotifyClose.
+func (ch *Channel) NotifyClose(c chan *amqp.Error) chan *amqp.Error <span class="cov8" title="1">{
+        ch.baseChan.mu.RLock()
+        defer ch.baseChan.mu.RUnlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.NotifyClose(c)
+        }</span>
+        <span class="cov8" title="1">close(c)
+        return c</span>
+}
+
+// NotifyFlow safely wraps the base channel NotifyFlow.
+func (ch *Channel) NotifyFlow(c chan bool) chan bool <span class="cov8" title="1">{
+        ch.baseChan.mu.RLock()
+        defer ch.baseChan.mu.RUnlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.NotifyFlow(c)
+        }</span>
+        <span class="cov8" title="1">close(c)
+        return c</span>
+}
+
+// NotifyReturn safely wraps the base channel NotifyReturn.
+func (ch *Channel) NotifyReturn(c chan amqp.Return) chan amqp.Return <span class="cov8" title="1">{
+        ch.baseChan.mu.RLock()
+        defer ch.baseChan.mu.RUnlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.NotifyReturn(c)
+        }</span>
+        <span class="cov8" title="1">close(c)
+        return c</span>
+}
+
+// NotifyCancel safely wraps the base channel NotifyCancel.
+func (ch *Channel) NotifyCancel(c chan string) chan string <span class="cov8" title="1">{
+        ch.baseChan.mu.RLock()
+        defer ch.baseChan.mu.RUnlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.NotifyCancel(c)
+        }</span>
+        <span class="cov8" title="1">close(c)
+        return c</span>
+}
+
+// NotifyConfirm safely wraps the base channel NotifyConfirm.
+func (ch *Channel) NotifyConfirm(ack, nack chan uint64) (chan uint64, chan uint64) <span class="cov8" title="1">{
+        ch.baseChan.mu.RLock()
+        defer ch.baseChan.mu.RUnlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.NotifyConfirm(ack, nack)
+        }</span>
+        <span class="cov8" title="1">close(ack)
+        close(nack)
+        return ack, nack</span>
+}
+
+// NotifyPublish safely wraps the base channel NotifyPublish.
+func (ch *Channel) NotifyPublish(confirm chan amqp.Confirmation) chan amqp.Confirmation <span class="cov8" title="1">{
+        ch.baseChan.mu.RLock()
+        defer ch.baseChan.mu.RUnlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                return ch.baseChan.super.NotifyPublish(confirm)
+        }</span>
+        <span class="cov8" title="1">close(confirm)
+        return confirm</span>
+}
+
+// QueueBind safely wraps the base channel QueueBind.
+func (ch *Channel) QueueBind(name, key, exchange string, noWait bool, args amqp.Table) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err := ch.baseChan.super.QueueBind(name, key, exchange, noWait, args)
+                trace.QueueBind(ch.opt.ctx, name, key, exchange, noWait, args)
+                return err
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// QueueUnbind safely wraps the base channel QueueUnbind.
+func (ch *Channel) QueueUnbind(name, key, exchange string, args amqp.Table) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err := ch.baseChan.super.QueueUnbind(name, key, exchange, args)
+                trace.QueueUnbind(ch.opt.ctx, name, key, exchange, args)
+                return err
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// ConsumeWithContext safely wraps the base channel ConsumeWithContext.
+func (ch *Channel) ConsumeWithContext(ctx context.Context, queue, consumer string, autoAck, exclusive, noLocal, noWait bool, args amqp.Table) (&lt;-chan amqp.Delivery, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result, err := ch.baseChan.super.ConsumeWithContext(ctx, queue, consumer, autoAck, exclusive, noLocal, noWait, args)
+                trace.ConsumeWithContext(ctx, queue, consumer, autoAck, exclusive, noLocal, noWait, args)
+                return result, err
+        }</span>
+        <span class="cov8" title="1">return nil, amqp.ErrClosed</span>
+}
+
+// Publish safely wraps the base channel Publish.
+func (ch *Channel) Publish(exchange, key string, mandatory, immediate bool, msg amqp.Publishing) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err := ch.baseChan.super.Publish(exchange, key, mandatory, immediate, msg)
+                trace.Publish(ch.opt.ctx, exchange, key, mandatory, immediate, msg)
+                return err
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// PublishWithDeferredConfirm safely wraps the base channel PublishWithDeferredConfirm.
+func (ch *Channel) PublishWithDeferredConfirm(exchange, key string, mandatory, immediate bool, msg amqp.Publishing) (*amqp.DeferredConfirmation, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result, err := ch.baseChan.super.PublishWithDeferredConfirm(exchange, key, mandatory, immediate, msg)
+                trace.PublishWithDeferredConfirm(ch.opt.ctx, exchange, key, mandatory, immediate, msg)
+                return result, err
+        }</span>
+        <span class="cov8" title="1">return nil, amqp.ErrClosed</span>
+}
+
+// Get safely wraps the base channel Get.
+func (ch *Channel) Get(queue string, autoAck bool) (amqp.Delivery, bool, error) <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                result, ok, err := ch.baseChan.super.Get(queue, autoAck)
+                trace.Get(ch.opt.ctx, queue, autoAck)
+                return result, ok, err
+        }</span>
+        <span class="cov8" title="1">return amqp.Delivery{}, false, amqp.ErrClosed</span>
+}
+
+// Tx safely wraps the base channel Tx.
+func (ch *Channel) Tx() error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err := ch.baseChan.super.Tx()
+                trace.Tx(ch.opt.ctx)
+                return err
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// TxCommit safely wraps the base channel TxCommit.
+func (ch *Channel) TxCommit() error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err := ch.baseChan.super.TxCommit()
+                trace.TxCommit(ch.opt.ctx)
+                return err
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// TxRollback safely wraps the base channel TxRollback.
+func (ch *Channel) TxRollback() error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err := ch.baseChan.super.TxRollback()
+                trace.TxRollback(ch.opt.ctx)
+                return err
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// Flow safely wraps the base channel Flow.
+func (ch *Channel) Flow(active bool) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err := ch.baseChan.super.Flow(active)
+                trace.Flow(ch.opt.ctx, active)
+                return err
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// Confirm safely wraps the base channel Confirm.
+func (ch *Channel) Confirm(noWait bool) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err := ch.baseChan.super.Confirm(noWait)
+                trace.Confirm(ch.opt.ctx, noWait)
+                return err
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+
+// Recover safely wraps the base channel Recover.
+func (ch *Channel) Recover(requeue bool) error <span class="cov8" title="1">{
+        ch.baseChan.mu.Lock()
+        defer ch.baseChan.mu.Unlock()
+
+        if ch.baseChan.super != nil </span><span class="cov8" title="1">{
+                err := ch.baseChan.super.Recover(requeue)
+                trace.Recover(ch.opt.ctx, requeue)
+                return err
+        }</span>
+        <span class="cov8" title="1">return amqp.ErrClosed</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">// Code generated by "stringer -type=ClientType -trimprefix=Cli"; DO NOT EDIT.
+
+package grabbit
+
+import "strconv"
+
+func _() {
+        // An "invalid array index" compiler error signifies that the constant values have changed.
+        // Re-run the stringer command to generate them again.
+        var x [1]struct{}
+        _ = x[CliConnection-0]
+        _ = x[CliChannel-1]
+}
+
+const _ClientType_name = "ConnectionChannel"
+
+var _ClientType_index = [...]uint8{0, 10, 17}
+
+func (i ClientType) String() string <span class="cov8" title="1">{
+        if i &lt; 0 || i &gt;= ClientType(len(_ClientType_index)-1) </span><span class="cov8" title="1">{
+                return "ClientType(" + strconv.FormatInt(int64(i), 10) + ")"
+        }</span>
+        <span class="cov8" title="1">return _ClientType_name[_ClientType_index[i]:_ClientType_index[i+1]]</span>
+}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">// Code generated by "stringer -type=ConfirmationOutcome -linecomment"; DO NOT EDIT.
+
+package grabbit
+
+import "strconv"
+
+func _() {
+        // An "invalid array index" compiler error signifies that the constant values have changed.
+        // Re-run the stringer command to generate them again.
+        var x [1]struct{}
+        _ = x[ConfirmationTimeOut-0]
+        _ = x[ConfirmationClosed-1]
+        _ = x[ConfirmationDisabled-2]
+        _ = x[ConfirmationPrevious-3]
+        _ = x[ConfirmationACK-4]
+        _ = x[ConfirmationNAK-5]
+}
+
+const _ConfirmationOutcome_name = "no timely responsedata confirmation channel is closedbase channel has not been put into confirm modelower sequence number than expectedACK (publish confirmed)NAK (publish negative acknowledgement)"
+
+var _ConfirmationOutcome_index = [...]uint8{0, 18, 53, 100, 135, 158, 196}
+
+func (i ConfirmationOutcome) String() string <span class="cov8" title="1">{
+        if i &lt; 0 || i &gt;= ConfirmationOutcome(len(_ConfirmationOutcome_index)-1) </span><span class="cov8" title="1">{
+                return "ConfirmationOutcome(" + strconv.FormatInt(int64(i), 10) + ")"
+        }</span>
+        <span class="cov8" title="1">return _ConfirmationOutcome_name[_ConfirmationOutcome_index[i]:_ConfirmationOutcome_index[i+1]]</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package grabbit
+
+import (
+        "context"
+        "errors"
+        "net/url"
+        "sync/atomic"
+        "time"
+
+        latch "github.com/LucaWolf/go-notifying-latch"
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// Connection wraps a [SafeBaseConn] with additional attributes
+// (impl. details: rabbit URL, [ConnectionOptions] and a cancelling context).
+// Applications should obtain a connection using [NewConnection].
+type Connection struct {
+        baseConn  SafeBaseConn         // supporting amqp connection
+        address   string               // where to connect
+        blocked   latch.NotifyingLatch // TCP stream status
+        opt       ConnectionOptions    // user parameters
+        connected latch.NotifyingLatch // establishment internally tracked status
+        managed   latch.NotifyingLatch // managing goroutine status
+        closing   atomic.Bool          // termination requested on this side (see recover)
+}
+
+// AwaitManager waits till the managing goroutine is in the desired state or timeout expires.
+// Provided as a helper tool to confirm the lifespan of the Connection has expired
+// (no goroutine leak) when closed and not usually called from the user application layer.
+func (conn *Connection) AwaitManager(active bool, timeout time.Duration) bool <span class="cov8" title="1">{
+        return awaitOnLatch(&amp;conn.managed, conn.opt.ctx, active, timeout)
+}</span>
+
+// AwaitStatus waits till the connection is in the desired state or timeout expires.
+// Pass 'true' for testing open/ready, 'false' for testing if closed.
+//
+// This is a bit safer than [IsClosed] method since it tracks an internal state that
+// flow wraps (after) the base amqp.Connection status change.
+func (conn *Connection) AwaitStatus(connected bool, timeout time.Duration) bool <span class="cov8" title="1">{
+        return awaitOnLatch(&amp;conn.connected, conn.opt.ctx, connected, timeout)
+}</span>
+
+// NewConnection creates a new managed Connection object with the given address, configuration, and option functions.
+//
+// Example Usage:
+//
+//          conn := NewConnection("amqp://guest:guest@localhost:5672/", amqp.Config{},
+//                  WithConnectionOptionContext(context.Background(),
+//                  WithConnectionOptionName("default"),
+//                  WithConnectionOptionDown(Down),
+//                  WithConnectionOptionUp(Up),
+//                  WithConnectionOptionRecovering(Reattempting),
+//                  WithConnectionOptionNotification(connStatusChan),
+//          )
+//
+// Parameters:
+//   - address: the address of the connection.
+//   - config: the AMQP configuration.
+//   - optionFuncs: variadic option functions to customize the connection options.
+//
+// Returns: a new Connection object.
+func NewConnection(address string, config amqp.Config, optionFuncs ...func(*ConnectionOptions)) *Connection <span class="cov8" title="1">{
+        opt := ConnectionOptions{
+                notifier: make(chan Event),
+                name:     "conn.default",
+                delayer:  NewDefaultDelayer(),
+                ctx:      context.Background(),
+        }
+        for _, optionFunc := range optionFuncs </span><span class="cov8" title="1">{
+                optionFunc(&amp;opt)
+        }</span>
+        <span class="cov8" title="1">opt.ctx, opt.cancelCtx = context.WithCancel(opt.ctx)
+
+        conn := &amp;Connection{
+                baseConn:  SafeBaseConn{},
+                address:   address,
+                opt:       opt,
+                connected: latch.NewLatch(true, opt.name),
+                managed:   latch.NewLatch(true, opt.name),
+                blocked:   latch.NewLatch(false, opt.name),
+        }
+
+        // overwrite the connection name
+        if len(opt.name) != 0 </span><span class="cov8" title="1">{
+                if config.Properties == nil </span><span class="cov8" title="1">{
+                        config.Properties = amqp.NewConnectionProperties()
+                }</span>
+                <span class="cov8" title="1">config.Properties.SetClientConnectionName(opt.name)</span>
+        }
+
+        <span class="cov8" title="1">go func() </span><span class="cov8" title="1">{
+                conn.managed.Unlock()
+                defer conn.managed.Lock()
+
+                if !conn.reconnectLoop(config) </span><span class="cov8" title="1">{
+                        // initial connection may fail after rmq established;
+                        if conn.Connection().IsSet() </span><span class="cov0" title="0">{
+                                conn.Close()
+                        }</span>
+                        <span class="cov8" title="1">return</span>
+                }
+                <span class="cov8" title="1">conn.manage(config)</span>
+        }()
+
+        <span class="cov8" title="1">return conn</span>
+}
+
+// setFlow updates the flow control status of the Connection.
+//
+// It takes a value of type amqp.Blocking as a parameter and updates the
+// blocked status of the Connection accordingly. If the value is active, the
+// Connection is considered blocked and an EventBlocked event is raised. If
+// the value is inactive, the Connection is considered unblocked and an
+// EventUnBlocked event is raised.
+//
+// The function also sets the SourceType to CliConnection, the SourceName to
+// the name of the Connection, the Kind to the appropriate EventType based on
+// the value, and the Err to a SomeErrFromString value created from the reason
+// provided in the value parameter.
+//
+// The function does not return anything.
+func (conn *Connection) setFlow(value amqp.Blocking) <span class="cov8" title="1">{
+        evt := Event{
+                SourceType: CliConnection,
+                SourceName: conn.opt.name,
+                Kind:       EventUnBlocked,
+        }
+
+        if value.Active </span><span class="cov8" title="1">{
+                evt.Kind = EventBlocked
+                evt.Err = SomeErrFromString(value.Reason)
+                conn.blocked.Lock()
+        }</span> else<span class="cov8" title="1"> {
+                conn.blocked.Unlock()
+        }</span>
+
+        <span class="cov8" title="1">evt.raise(conn.opt.notifier)</span>
+}
+
+// refreshCredentials refreshes the credentials of the Connection.
+// If the credentials field of the Connection object is not nil it retrieves the password from the credentials object and
+// updates the address field of the Connection object with the username included in the URL and the password.
+//
+// No parameters.
+// No return type.
+func (conn *Connection) refreshCredentials() <span class="cov8" title="1">{
+        if conn.opt.credentials != nil </span><span class="cov8" title="1">{
+                if secret, err := conn.opt.credentials.Password(); err == nil </span><span class="cov8" title="1">{
+                        if u, err := url.Parse(conn.address); err == nil </span><span class="cov8" title="1">{
+                                u.User = url.UserPassword(u.User.Username(), secret)
+                                conn.address = u.String()
+                        }</span>
+                }
+        }
+}
+
+// notificationChannels returns the notification channels for the Connection.
+//
+// It acquires a lock on the baseConn mutex and releases it when done. If the baseConn.super is not nil,
+// it creates and returns two channels: evtClosed for notifying on connection close, and evtBlocked for notifying on connection blockage.
+// If the baseConn.super is nil, it returns nil for both channels and an error indicating that the connection is not yet available.
+//
+// Returns:
+//   - chan *amqp.Error: A channel for notifying on connection close.
+//   - chan amqp.Blocking: A channel for notifying on connection blockage.
+//   - error: An error indicating that the connection is not yet available.
+func (conn *Connection) notificationChannels() (chan *amqp.Error, chan amqp.Blocking, error) <span class="cov8" title="1">{
+        conn.baseConn.mu.Lock()
+        defer conn.baseConn.mu.Unlock()
+
+        if conn.baseConn.super != nil </span><span class="cov8" title="1">{
+                evtClosed := conn.baseConn.super.NotifyClose(make(chan *amqp.Error))
+                evtBlocked := conn.baseConn.super.NotifyBlocked(make(chan amqp.Blocking)) // TODO: is this persistent (similar to chan.Flow?)
+                return evtClosed, evtBlocked, nil
+        }</span>
+
+        <span class="cov8" title="1">return nil, nil, errors.New("connection not yet available")</span>
+}
+
+// manage is a function that manages the connection state.
+//
+// It takes a config parameter of type amqp.Config.
+// This function does not return anything.
+func (conn *Connection) manage(config amqp.Config) <span class="cov8" title="1">{
+        var (
+                evtBlocked chan amqp.Blocking
+                evtClosed  chan *amqp.Error
+                err        error
+        )
+        recovering := true
+
+        for </span><span class="cov8" title="1">{
+                if recovering </span><span class="cov8" title="1">{
+                        evtClosed, evtBlocked, err = conn.notificationChannels()
+                        if err != nil </span><span class="cov0" title="0">{
+                                // FIXME adopt a circuit breaker policy
+                                // Interruptible retry: cancellation always exits the manage loop.
+                                // A bare sleep here would spin forever when the context is
+                                // cancelled while the base connection is unset (see ADR-0006).
+                                if !delayerCompleted(conn.opt.ctx, conn.opt.delayer, 3) </span><span class="cov0" title="0">{
+                                        conn.Close() // cancelCtx() called again but idempotent
+                                        conn.connected.Lock()
+                                        return
+                                }</span>
+                                <span class="cov0" title="0">continue</span>
+                        }
+                        // delayed considered completion: there might be functionality
+                        // depending on notification being setup
+                        <span class="cov8" title="1">conn.connected.Unlock()
+                        recovering = false</span>
+                }
+
+                // must wait one of these events
+                <span class="cov8" title="1">for </span><span class="cov8" title="1">{
+                        innerLoop := false
+                        select </span>{
+                        case &lt;-conn.opt.ctx.Done():<span class="cov8" title="1">
+                                conn.Close() // cancelCtx() called again but idempotent
+                                conn.connected.Lock()
+                                return</span>
+                        case status := &lt;-evtBlocked:<span class="cov8" title="1">
+                                conn.setFlow(status)</span>
+                        case err, notifierStatus := &lt;-evtClosed:<span class="cov8" title="1">
+                                conn.baseConn.reset() // ASAP
+                                conn.connected.Lock() // ASAP
+                                if !conn.recover(config, SomeErrFromError(err, err != nil), notifierStatus) </span><span class="cov8" title="1">{
+                                        return
+                                }</span>
+                                <span class="cov8" title="1">recovering = true</span>
+                        // avoid a hot loop
+                        case &lt;-time.After(120 * time.Second):<span class="cov0" title="0">
+                                innerLoop = true</span>
+                        }
+                        <span class="cov8" title="1">if !innerLoop </span><span class="cov8" title="1">{
+                                break</span>
+                        }
+                }
+        }
+}
+
+// recover sets the connection with the specified configuration after an error occured.
+//
+// It raises an event to notify the notifier about the connection going down and checks if the
+// callback is allowed to handle the connection going down. If the notifier status is false, it
+// resets the base connection and raises an event to notify the notifier about the connection
+// being closed. Finally, it checks if the error is set and starts the reconnection loop.
+//
+// A close notifier that is already closed when it is registered carries no error,
+// exactly like a close requested through [Connection.Close]. Only the latter is
+// graceful: amqp091-go closes the receiver without an error whenever
+// [amqp.Connection.NotifyClose] is called on a connection that is already down,
+// so an error-less notification this side did not ask for means the new
+// connection died before anything was watching it. Treating that as graceful
+// would end the managing goroutine with nothing left to reconnect (see
+// ADR-0010); it is recovered instead, after an interruptible pause.
+//
+// Parameters:
+//   - config: the AMQP configuration to reconnect with.
+//   - err: an optional error that occurred during the connection.
+//   - notifierStatus: a boolean indicating whether the notifier is active.
+//
+// Returns:
+//   - a boolean indicating if the recovery was successful.
+func (conn *Connection) recover(config amqp.Config, err OptionalError, notifierStatus bool) bool <span class="cov8" title="1">{
+        unwatched := !err.IsSet() &amp;&amp; !notifierStatus &amp;&amp; !conn.closing.Load() &amp;&amp; conn.opt.ctx.Err() == nil
+        if unwatched </span><span class="cov8" title="1">{
+                err = SomeErrFromString("connection closed before its close notifier was registered")
+        }</span>
+
+        <span class="cov8" title="1">Event{
+                SourceType: CliConnection,
+                SourceName: conn.opt.name,
+                Kind:       EventDown,
+                Err:        err,
+        }.raise(conn.opt.notifier)
+
+        if !callbackAllowedDown(conn.opt.cbDown, conn.opt.name, err) </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">if !notifierStatus </span><span class="cov8" title="1">{
+                Event{
+                        SourceType: CliConnection,
+                        SourceName: conn.opt.name,
+                        Kind:       EventClosed,
+                }.raise(conn.opt.notifier)
+        }</span>
+        // no err means gracefully closed on demand
+        <span class="cov8" title="1">if !err.IsSet() </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">if unwatched </span><span class="cov8" title="1">{
+                // Do not spin: a peer that drops every new link during the install window
+                // would otherwise reconnect at full speed. Interruptible like every other wait.
+                if !delayerCompleted(conn.opt.ctx, conn.opt.delayer, 1) </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+        }
+
+        <span class="cov8" title="1">return conn.reconnectLoop(config)</span>
+}
+
+// rebase establishes a new base connection to the AMQP server using the given configuration.
+//
+// The function takes a `config` parameter of type `amqp.Config` which
+// specifies the configuration options for the connection.
+//
+// It returns a boolean value indicating whether the connection was
+// successfully established.
+func (conn *Connection) rebase(config amqp.Config) bool <span class="cov8" title="1">{
+        result := true
+        kind := EventUp
+        optError := OptionalError{}
+
+        conn.refreshCredentials()
+
+        if super, err := amqp.DialConfig(conn.address, config); err != nil </span><span class="cov8" title="1">{
+                optError = SomeErrFromError(err, true)
+                kind = EventCannotEstablish
+                result = false
+        }</span> else<span class="cov8" title="1"> {
+                conn.baseConn.set(super)
+        }</span>
+
+        <span class="cov8" title="1">Event{
+                SourceType: CliConnection,
+                SourceName: conn.opt.name,
+                Kind:       kind,
+                Err:        optError,
+        }.raise(conn.opt.notifier)
+        callbackDoUp(result, conn.opt.cbUp, conn.opt.name)
+
+        return result</span>
+}
+
+// reconnectLoop is a function that handles the reconnection process for the Connection struct.
+//
+// It takes in a config parameter of type amqp.Config.
+// It returns a boolean value indicating whether the reconnection was successful or not.
+// If a callback function callbackAllowedRecovery returns false or a delayer function delayerCompleted returns false, it returns false.
+func (conn *Connection) reconnectLoop(config amqp.Config) bool <span class="cov8" title="1">{
+        retry := 0
+        for </span><span class="cov8" title="1">{
+                retry = (retry + 1) % 0xFFFF
+                if !callbackAllowedRecovery(conn.opt.cbReconnect, conn.opt.name, retry) </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+
+                <span class="cov8" title="1">if conn.rebase(config) </span><span class="cov8" title="1">{
+                        return true
+                }</span>
+                <span class="cov8" title="1">if !delayerCompleted(conn.opt.ctx, conn.opt.delayer, retry) </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">package grabbit
+
+import (
+        "context"
+)
+
+// ConnectionOptions defines a collection of attributes used internally
+// by the [Connection].
+//
+// Attributes can be set via optionFuncs parameters of [NewConnection]
+// via WithConnectionOption&lt;Fct&gt; family, ex:
+// [WithConnectionOptionDown], [WithConnectionOptionContext], [WithConnectionOptionNotification].
+type ConnectionOptions struct {
+        notifier    chan Event             // status events feedback channel
+        name        string                 // tag for this connection
+        credentials SecretProvider         // value for UpdateSecret()
+        delayer     DelayProvider          // how much to wait between re-attempts
+        cbDown      CallbackWhenDown       // callback on conn lost
+        cbUp        CallbackWhenUp         // callback when conn recovered
+        cbReconnect CallbackWhenRecovering // callback when recovering
+        ctx         context.Context        // cancellation context
+        cancelCtx   context.CancelFunc     // aborts the reconnect loop
+}
+
+// WithConnectionOptionDown stores the application space callback for
+// connection down events.
+func WithConnectionOptionDown(down CallbackWhenDown) func(options *ConnectionOptions) <span class="cov8" title="1">{
+        return func(options *ConnectionOptions) </span><span class="cov8" title="1">{
+                options.cbDown = down
+        }</span>
+}
+
+// WithConnectionOptionUp stores the application space callback for
+// connection established events.
+func WithConnectionOptionUp(up CallbackWhenUp) func(options *ConnectionOptions) <span class="cov8" title="1">{
+        return func(options *ConnectionOptions) </span><span class="cov8" title="1">{
+                options.cbUp = up
+        }</span>
+}
+
+// WithConnectionOptionRecovering stores the application space callback for
+// connection recovering events.
+func WithConnectionOptionRecovering(recover CallbackWhenRecovering) func(options *ConnectionOptions) <span class="cov8" title="1">{
+        return func(options *ConnectionOptions) </span><span class="cov8" title="1">{
+                options.cbReconnect = recover
+        }</span>
+}
+
+// WithConnectionOptionContext stores the application provided context.
+// Cancelling this context will terminate the recovery loop and also close down the
+// connection (and indirectly its channel dependents).
+func WithConnectionOptionContext(ctx context.Context) func(options *ConnectionOptions) <span class="cov8" title="1">{
+        return func(options *ConnectionOptions) </span><span class="cov8" title="1">{
+                options.ctx = ctx
+        }</span>
+}
+
+// WithConnectionOptionPassword provides password refresh capabilities
+// for dynamically protected services (future IAM)
+func WithConnectionOptionPassword(credentials SecretProvider) func(options *ConnectionOptions) <span class="cov8" title="1">{
+        return func(options *ConnectionOptions) </span><span class="cov8" title="1">{
+                options.credentials = credentials
+        }</span>
+}
+
+// WithConnectionOptionDelay provides an application space defined
+// delay (between re-connection attempts) policy. An example of
+// [DelayProvider] could be an exponential timeout routine based on the
+// retry parameter.
+func WithConnectionOptionDelay(delayer DelayProvider) func(options *ConnectionOptions) <span class="cov8" title="1">{
+        return func(options *ConnectionOptions) </span><span class="cov8" title="1">{
+                options.delayer = delayer
+        }</span>
+}
+
+// WithConnectionOptionName assigns a tag to this connection.
+func WithConnectionOptionName(name string) func(options *ConnectionOptions) <span class="cov8" title="1">{
+        return func(options *ConnectionOptions) </span><span class="cov8" title="1">{
+                options.name = name
+        }</span>
+}
+
+// WithConnectionOptionNotification provides an application defined
+// [Event] receiver to handle various alerts about the connection status.
+func WithConnectionOptionNotification(ch chan Event) func(options *ConnectionOptions) <span class="cov8" title="1">{
+        return func(options *ConnectionOptions) </span><span class="cov8" title="1">{
+                options.notifier = ch
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package grabbit
+
+import (
+        "sync"
+
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// SafeBaseConn wraps in a concurrency safe way the low level amqp.Connection.
+type SafeBaseConn struct {
+        super *amqp.Connection // core connection
+        mu    sync.RWMutex     // makes this concurrent safe
+}
+
+// IsSet tests if the low level amqp connection is set.
+func (c *SafeBaseConn) IsSet() bool <span class="cov8" title="1">{
+        c.RLock()
+        defer c.RUnlock()
+
+        return c.super != nil
+}</span>
+
+// Super returns the low level amqp connection for direct interactions.
+// Use sparingly and prefer using the predefined [Connection] wrapping methods instead.
+// Pair usage with the locking/unlocking routines for safety!
+func (c *SafeBaseConn) Super() *amqp.Connection <span class="cov8" title="1">{
+        c.RLock()
+        defer c.RUnlock()
+
+        return c.super
+}</span>
+
+// Lock acquires locking of the low level connection [Super] for amqp operations.
+// Use sparingly and fast as this locks-out the channel recovery!
+func (c *SafeBaseConn) Lock() <span class="cov8" title="1">{
+        c.mu.Lock()
+}</span>
+
+// Unlock releases the low level connection [Super] lock.
+func (c *SafeBaseConn) Unlock() <span class="cov8" title="1">{
+        c.mu.Unlock()
+}</span>
+
+func (c *SafeBaseConn) RLock() <span class="cov8" title="1">{
+        c.mu.RLock()
+}</span>
+
+func (c *SafeBaseConn) RUnlock() <span class="cov8" title="1">{
+        c.mu.RUnlock()
+}</span>
+
+// set is a private method for updating the super connection (post recovery)
+func (c *SafeBaseConn) set(super *amqp.Connection) <span class="cov8" title="1">{
+        c.mu.Lock()
+        defer c.mu.Unlock()
+
+        c.super = super
+}</span>
+
+// reset is a private method for removing the current super connection (pre-recovery)
+func (c *SafeBaseConn) reset() <span class="cov8" title="1">{
+        c.set(nil)
+}</span>
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">package grabbit
+
+import (
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// IsBlocked returns the TCP flow status of the base connection.
+func (conn *Connection) IsBlocked() bool <span class="cov8" title="1">{
+        return conn.blocked.Locked()
+}</span>
+
+// IsClosed safely wraps the amqp connection IsClosed
+func (conn *Connection) IsClosed() bool <span class="cov8" title="1">{
+        conn.baseConn.mu.RLock()
+        defer conn.baseConn.mu.RUnlock()
+
+        return conn.baseConn.super == nil || conn.baseConn.super.IsClosed()
+}</span>
+
+// Close safely wraps the amqp connection Close and terminates the maintenance loop.
+// The inner base connection is reset and the context is cancelled.
+func (conn *Connection) Close() error <span class="cov8" title="1">{
+        // Recorded before the base connection is touched: the managing goroutine may
+        // observe the close notification (which carries no error) before the context
+        // is cancelled below, and must still read this as a close on demand (ADR-0010).
+        conn.closing.Store(true)
+
+        conn.baseConn.mu.Lock()
+        defer conn.baseConn.mu.Unlock()
+
+        var err error
+
+        if conn.baseConn.super != nil </span><span class="cov8" title="1">{
+                err = conn.baseConn.super.Close()
+                conn.baseConn.super = nil
+        }</span>
+        <span class="cov8" title="1">conn.opt.cancelCtx()
+
+        return err</span>
+}
+
+// Channel safely wraps the amqp connection Channel() function.
+func (conn *Connection) Channel() (*amqp.Channel, error) <span class="cov8" title="1">{
+        conn.baseConn.mu.Lock()
+        defer conn.baseConn.mu.Unlock()
+
+        if conn.baseConn.super != nil </span><span class="cov8" title="1">{
+                return conn.baseConn.super.Channel()
+        }</span>
+
+        <span class="cov8" title="1">return nil, amqp.ErrClosed</span>
+}
+
+// Connection returns the safe base connection and thus indirectly the low level library connection.
+func (conn *Connection) Connection() *SafeBaseConn <span class="cov8" title="1">{
+        return &amp;conn.baseConn
+}</span>
+</pre>
+		
+		<pre class="file" id="file12" style="display: none">package grabbit
+
+import (
+        "time"
+)
+
+// defaultPayloadProcessor processes the payload using default logic.
+//
+// It takes the following parameters:
+//   - props: a pointer to DeliveriesProperties struct
+//   - messages: a slice of DeliveryData structs
+//   - mustAck: a boolean indicating whether the messages must be acknowledged
+//   - ch: a pointer to Channel struct
+//
+// It does not return any value.
+func defaultPayloadProcessor(props *DeliveriesProperties, messages []DeliveryData, mustAck bool, ch *Channel) <span class="cov8" title="1">{
+        optError := OptionalError{}
+        if mustAck &amp;&amp; len(messages) != 0 </span><span class="cov8" title="1">{
+                if err := ch.Ack(messages[len(messages)-1].DeliveryTag, true); err != nil </span><span class="cov8" title="1">{
+                        optError = SomeErrFromError(err, true)
+                }</span>
+        }
+
+        <span class="cov8" title="1">Event{
+                SourceType: CliChannel,
+                SourceName: props.ConsumerTag,
+                Kind:       EventMessageReceived,
+                Err:        optError,
+        }.raise(ch.opt.notifier)</span>
+}
+
+// defaultRecordProcessor is the per-record fallback used when a concurrent
+// consumer channel has no record callback registered.
+//
+// It acknowledges each record by returning [RecordAck] and raises
+// [EventMessageReceived] with no error: the default performs no work that can
+// fail, and the library executes the returned outcome.
+func (ch *Channel) defaultRecordProcessor(props *DeliveriesProperties, message DeliveryData) RecordOutcome <span class="cov8" title="1">{
+        Event{
+                SourceType: CliChannel,
+                SourceName: props.ConsumerTag,
+                Kind:       EventMessageReceived,
+        }.raise(ch.opt.notifier)
+
+        return RecordAck
+}</span>
+
+// Consumer implements an object allowing calling applications
+// to receive messages on already established connections.
+// Create a consumer instance by calling [NewConsumer].
+type Consumer struct {
+        channel *Channel        // assigned channel
+        opt     ConsumerOptions // specific options
+}
+
+// Channel returns the managed [Channel] which can be further used to extract [SafeBaseChan]
+func (p *Consumer) Channel() *Channel <span class="cov8" title="1">{
+        return p.channel
+}</span>
+
+// Cancel wraps safely the base consumer channel cancellation. It enforces
+// a false value for `noWait` parameter to the amqp cancellation.
+func (p *Consumer) Cancel() error <span class="cov8" title="1">{
+        // false indicates future intention (i.e. process already retrieved)
+        return p.channel.Cancel(p.opt.ConsumerName, false)
+}</span>
+
+// NewConsumer creates a consumer with the desired options and then starts consuming.
+// It creates and opens a new dedicated [Channel] using the passed shared connection.
+// NOTE: It's advisable to use separate connections for Channel.Publish and Channel.Consume
+func NewConsumer(conn *Connection, opt ConsumerOptions, optionFuncs ...func(*ChannelOptions)) *Consumer <span class="cov8" title="1">{
+        useParams := ChanUsageParameters{
+                ConsumerUsageOptions: opt.ConsumerUsageOptions,
+        }
+        // copy first so the caller-owned variadic backing array is never mutated;
+        // usage params stay last so they override any user-supplied ones.
+        chanOpt := append(append([]func(*ChannelOptions){}, optionFuncs...),
+                WithChannelOptionUsageParams(useParams))
+
+        return &amp;Consumer{
+                channel: NewChannel(conn, chanOpt...),
+                opt:     opt,
+        }
+}</span>
+
+// Available returns the status of both the underlying connection and channel.
+// (prefer using AwaitStatus method)
+func (c *Consumer) Available() (bool, bool) <span class="cov8" title="1">{
+        return !c.channel.conn.IsClosed(), !c.channel.IsClosed()
+}</span>
+
+// AwaitStatus waits till the channel is in the desired state or timeout expires.
+// It delegates operation to the supporting [Channel].
+// Pass 'true' for testing open/active, 'false' for testing if closed.
+func (c *Consumer) AwaitStatus(established bool, timeout time.Duration) bool <span class="cov8" title="1">{
+        return c.channel.AwaitStatus(established, timeout)
+}</span>
+
+// AwaitManager waits till the managing goroutine is in the desired state or timeout expires.
+// Provided as a helper tool to confirm the lifespan of the Connection has expired
+// (no goroutine leak) when closed and not usually called from the user application layer.
+// It delegates operation to the supporting [Channel].
+func (c *Consumer) AwaitManager(active bool, timeout time.Duration) bool <span class="cov8" title="1">{
+        return c.channel.AwaitManager(active, timeout)
+}</span>
+
+// Close shuts down cleanly the consumer channel. If there are other consumers of the same queue,
+// it is advisable to call the `Cancel` method of this consumer beforehand,
+// to let the server know it needs redistributing the messages.
+func (c *Consumer) Close() error <span class="cov8" title="1">{
+        return c.channel.Close()
+}</span>
+</pre>
+		
+		<pre class="file" id="file13" style="display: none">package grabbit
+
+import (
+        "crypto/rand"
+        "encoding/hex"
+        "time"
+
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// ConsumerUsageOptions defines parameters for driving the consumers
+// behavior and indicating to the supporting channel to start consuming.
+type ConsumerUsageOptions struct {
+        IsConsumer           bool          // indicates if this chan is used for consuming
+        ConsumerName         string        // chanel wide consumers unique identifier
+        PrefetchTimeout      time.Duration // how long to wait for PrefetchCount messages to arrive
+        PrefetchCount        int           // Qos count
+        PrefetchSize         int           // Qos payload size
+        ProcessorConcurrency int           // &gt;0 per-record dispatch with N workers; 0 or negative = sequential batches
+        QosGlobal            bool          // apply the prefetch window to all consumers on the channel (deprecated on RabbitMQ 4.3+)
+        ConsumerQueue        string        // queue name from which to receive. Overridden by engine assigned name.
+        ConsumerAutoAck      bool          // see [amqp.Consume]
+        ConsumerExclusive    bool          // see [amqp.Consume]
+        ConsumerNoLocal      bool          // see [amqp.Consume]
+        ConsumerNoWait       bool          // see [amqp.Consume]
+        ConsumerArgs         amqp.Table    // core properties
+}
+
+type ConsumerOptions struct {
+        ConsumerUsageOptions
+}
+
+// RandConsumerName creates a random string for the consumers label.
+// It is used internally by DefaultConsumerOptions by setting the
+// 'ConsumerName' property of [ConsumerOptions]
+func RandConsumerName() string <span class="cov8" title="1">{
+        randBytes := make([]byte, 8)
+        rand.Read(randBytes)
+        return hex.EncodeToString(randBytes)
+}</span>
+
+// DefaultConsumerOptions creates some sane defaults for consuming messages.
+func DefaultConsumerOptions() ConsumerOptions <span class="cov8" title="1">{
+        return ConsumerOptions{
+                ConsumerUsageOptions: ConsumerUsageOptions{
+                        IsConsumer:    true,
+                        PrefetchCount: 1,
+                        PrefetchSize:  0,
+                        // enforce it, otherwise we lose track of server assigned value and
+                        // cannot cancel consumer afterwards
+                        ConsumerName: RandConsumerName(),
+                },
+        }
+}</span>
+
+// WithName assigns a label/name to the consumer.
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithName(name string) *ConsumerOptions <span class="cov8" title="1">{
+        opt.ConsumerName = name
+        return opt
+}</span>
+
+// WithPrefetchTimeout sets the consumer's prefetch timeout.
+//
+// The duration of the prefetch timeout will kick-in after messages are no longer received.
+// It either sends a `EventDataExhausted` (when no more messages) or a `EventDataPartial` when fewer messages
+// than expected [WithPrefetchCount] are received. Partial batches are still processed.
+//
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithPrefetchTimeout(timeout time.Duration) *ConsumerOptions <span class="cov8" title="1">{
+        opt.PrefetchTimeout = timeout
+        return opt
+}</span>
+
+// WithPrefetchCount sets the consumer's prefetch count.
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithPrefetchCount(count int) *ConsumerOptions <span class="cov8" title="1">{
+        opt.PrefetchCount = count
+        return opt
+}</span>
+
+// WithProcessorConcurrency switches the consumer channel to per-record
+// concurrent processing with at most count workers.
+//
+// Zero or negative keeps the default sequential batch path unchanged. When
+// positive:
+//   - deliveries are dispatched to workers as they arrive; the batch hook
+//     registered via [WithChannelOptionProcessor] is ignored, and there is no
+//     batch fill, no PrefetchTimeout timer, and no EventDataPartial or
+//     EventDataExhausted events;
+//   - the record callback registered via [WithChannelOptionProcessRecord] runs
+//     once per message and the library settles its [RecordOutcome];
+//   - effective parallelism is min(count, PrefetchCount) under manual
+//     acknowledgments; with [ConsumerOptions.WithAutoAck] the worker pool is the
+//     only bound;
+//   - PrefetchCount &lt;= 0 is outside the supported contract: 0 removes the
+//     broker's prefetch window (unlimited) while the pool still caps callbacks
+//     at count;
+//   - consecutive records may be processed concurrently, so the callback must
+//     be concurrency-safe and must not rely on processing order.
+//
+// WARNING: under manual acknowledgment (the default) this option is effectively
+// inert at the default PrefetchCount of 1, because the broker allows only one
+// unacknowledged delivery in flight. Auto-ack ignores prefetch, so the worker
+// pool remains the bound there.
+//
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithProcessorConcurrency(count int) *ConsumerOptions <span class="cov8" title="1">{
+        opt.ProcessorConcurrency = count
+        return opt
+}</span>
+
+// WithPrefetchSize sets the consumer's prefetch size.
+// Not supported by RabbitMQ and seems blocking the consumers. AVOID using it!
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithPrefetchSize(size int) *ConsumerOptions <span class="cov8" title="1">{
+        opt.PrefetchSize = size
+        return opt
+}</span>
+
+// WithQosGlobal applies the prefetch window globally to all consumers on the
+// channel instead of per consumer (RabbitMQ's global QoS is per-channel, not
+// per-connection). grabbit consumers each own a channel, so this does not widen
+// the channel's bound; RabbitMQ 4.3+ deprecates and disables global QoS by
+// default. Leave it at the false default.
+//
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithQosGlobal(global bool) *ConsumerOptions <span class="cov8" title="1">{
+        opt.QosGlobal = global
+        return opt
+}</span>
+
+// WithQueue sets the consumer queue name.
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithQueue(queue string) *ConsumerOptions <span class="cov8" title="1">{
+        opt.ConsumerQueue = queue
+        return opt
+}</span>
+
+// WithAutoAck sets whether the consumer should automatically acknowledge messages.
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithAutoAck(autoAck bool) *ConsumerOptions <span class="cov8" title="1">{
+        opt.ConsumerAutoAck = autoAck
+        return opt
+}</span>
+
+// WithExclusive sets whether the consuming mode should be exclusive.
+//
+// An exclusive consumer takes the whole queue: the broker refuses every other
+// consumer of that queue with 403 ACCESS_REFUSED, regardless of connection or
+// channel sharing. Because the refusal is a channel-level exception the broker
+// closes the offending channel, and repeating the request cannot succeed while
+// the exclusive consumer holds the queue.
+//
+// grabbit therefore stops recovering such a channel instead of retrying forever:
+// it raises [EventConsume] with the broker error, then [EventUnrecoverable], and
+// the channel stays down (see ADR-0009). Recreate the consumer once the
+// exclusive holder is gone, or give each exclusive consumer its own queue.
+//
+// Ref: https://github.com/rabbitmq/amqp091-go/issues/253
+//
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithExclusive(exclusive bool) *ConsumerOptions <span class="cov8" title="1">{
+        opt.ConsumerExclusive = exclusive
+        return opt
+}</span>
+
+// WithNoLocal sets whether the consuming mode should be non-local.
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithNoLocal(noLocal bool) *ConsumerOptions <span class="cov8" title="1">{
+        opt.ConsumerNoLocal = noLocal
+        return opt
+}</span>
+
+// WithNoWait sets whether the noWaiting consuming channel mode.
+//
+// With true the consume request is not awaited, so a broker refusal arrives
+// asynchronously through the close notifier and stays on the recovery path: this
+// channel is not classified as unrecoverable (see [WithExclusive] and ADR-0009),
+// and only Close or context cancellation ends it.
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithNoWait(noWait bool) *ConsumerOptions <span class="cov8" title="1">{
+        opt.ConsumerNoWait = noWait
+        return opt
+}</span>
+
+// WithArgs sets the consumer's additional arguments.
+// Returns the updated ConsumerOptions.
+func (opt *ConsumerOptions) WithArgs(args amqp.Table) *ConsumerOptions <span class="cov8" title="1">{
+        opt.ConsumerArgs = args
+        return opt
+}</span>
+</pre>
+		
+		<pre class="file" id="file14" style="display: none">package grabbit
+
+import (
+        "errors"
+)
+
+type OptionalError struct {
+        err   error
+        isSet bool
+}
+
+// SomeErrFromError creates an OptionalError struct with the given error and isSet values.
+//
+// Parameters:
+// - err: The error to be assigned to the OptionalError struct.
+// - isSet: A boolean value indicating whether the error is set or not.
+//
+// Return:
+// - OptionalError: The OptionalError struct with the assigned error and isSet values.
+func SomeErrFromError(err error, isSet bool) OptionalError <span class="cov8" title="1">{
+        return OptionalError{
+                // dereferencing an interface always gets us a valid address.
+                // nil testing of this pointer won't work
+                err:   err,
+                isSet: isSet,
+        }
+}</span>
+
+// SomeErrFromString creates an OptionalError from the specified text.
+//
+// Parameters:
+// - text: the string to create the error from.
+//
+// Return type:
+// - OptionalError: the created OptionalError.
+func SomeErrFromString(text string) OptionalError <span class="cov8" title="1">{
+        return OptionalError{
+                err:   errors.New(text),
+                isSet: true,
+        }
+}</span>
+
+// Or returns the optional error if it is set, otherwise it returns the provided error.
+//
+// err - The error to return if the optional error is not set.
+// error - The optional error.
+func (e OptionalError) Or(err error) error <span class="cov8" title="1">{
+        if e.err != nil &amp;&amp; e.isSet </span><span class="cov8" title="1">{
+                return e.err
+        }</span>
+        <span class="cov8" title="1">return err</span>
+}
+
+// Error returns the error string representation of the OptionalError.
+//
+// It calls the Or method on the OptionalError to get the error value and returns its
+// Error method.
+func (e OptionalError) Error() string <span class="cov8" title="1">{
+        err := e.Or(errors.New("no error"))
+        return err.Error()
+}</span>
+
+// IsSet returns a boolean value indicating whether the OptionalError is set.
+//
+// This function does not take any parameters.
+// It returns a boolean value.
+func (e OptionalError) IsSet() bool <span class="cov8" title="1">{
+        return e.err != nil &amp;&amp; e.isSet
+}</span>
+</pre>
+		
+		<pre class="file" id="file15" style="display: none">package grabbit
+
+// ClientType defines the class of objects that interact with the amqp functionality.
+// Used mostly for sending alerts about specific functionality areas.
+type ClientType int
+
+//go:generate stringer -type=ClientType -trimprefix=Cli
+const (
+        CliConnection ClientType = iota
+        CliChannel
+)
+
+// EventType defines the class of alerts sent to the application layer.
+type EventType int
+
+//go:generate stringer -type=EventType -trimprefix=Event
+const (
+        EventUp EventType = iota
+        EventDown
+        EventCannotEstablish
+        EventBlocked
+        EventUnBlocked
+        EventClosed
+        EventMessageReceived  // only when defaultPayloadProcessor
+        EventMessagePublished // only when defaultNotifyPublish
+        EventMessageReturned  // only when defaultNotifyReturn
+        EventConfirm          // when publisher cannot be put in confirm mode
+        EventQos
+        EventConsume
+        EventDefineTopology
+        EventDataExhausted
+        EventDataPartial
+        // EventUnrecoverable: the component stopped recovering because the broker
+        // refused an operation in a way that repeating the identical request cannot
+        // fix (e.g. a consume refused with 403/404/405/406). The application must
+        // recreate the component; see [Channel.recover] and ADR-0009.
+        EventUnrecoverable
+)
+
+// Event defines a simple body structure for the alerts received
+// via the notification channels passed in [WithChannelOptionNotification]
+// and [WithConnectionOptionNotification].
+type Event struct {
+        SourceType ClientType    // origin type
+        SourceName string        // origin tag
+        TargetName string        // affected tag
+        Kind       EventType     // type of event
+        Err        OptionalError // low level error
+}
+
+// raise pushes an event type from a particular connection or channel
+// over the provided notification channel. If the notification channel does not have enough capacity,
+// it ignores the event and does nothing.
+//
+// See WithChannelOptionNotification and WithConnectionOptionNotification
+func (event Event) raise(ch chan Event) <span class="cov8" title="1">{
+        select </span>{
+        case ch &lt;- event:<span class="cov8" title="1"></span>
+        default:<span class="cov8" title="1"></span>
+                // chan has not enough capacity, dump this alert
+        }
+}
+</pre>
+		
+		<pre class="file" id="file16" style="display: none">// Code generated by "stringer -type=EventType -trimprefix=Event"; DO NOT EDIT.
+
+package grabbit
+
+import "strconv"
+
+func _() {
+        // An "invalid array index" compiler error signifies that the constant values have changed.
+        // Re-run the stringer command to generate them again.
+        var x [1]struct{}
+        _ = x[EventUp-0]
+        _ = x[EventDown-1]
+        _ = x[EventCannotEstablish-2]
+        _ = x[EventBlocked-3]
+        _ = x[EventUnBlocked-4]
+        _ = x[EventClosed-5]
+        _ = x[EventMessageReceived-6]
+        _ = x[EventMessagePublished-7]
+        _ = x[EventMessageReturned-8]
+        _ = x[EventConfirm-9]
+        _ = x[EventQos-10]
+        _ = x[EventConsume-11]
+        _ = x[EventDefineTopology-12]
+        _ = x[EventDataExhausted-13]
+        _ = x[EventDataPartial-14]
+        _ = x[EventUnrecoverable-15]
+}
+
+const _EventType_name = "UpDownCannotEstablishBlockedUnBlockedClosedMessageReceivedMessagePublishedMessageReturnedConfirmQosConsumeDefineTopologyDataExhaustedDataPartialUnrecoverable"
+
+var _EventType_index = [...]uint8{0, 2, 6, 21, 28, 37, 43, 58, 74, 89, 96, 99, 106, 120, 133, 144, 157}
+
+func (i EventType) String() string <span class="cov8" title="1">{
+        if i &lt; 0 || i &gt;= EventType(len(_EventType_index)-1) </span><span class="cov8" title="1">{
+                return "EventType(" + strconv.FormatInt(int64(i), 10) + ")"
+        }</span>
+        <span class="cov8" title="1">return _EventType_name[_EventType_index[i]:_EventType_index[i+1]]</span>
+}
+</pre>
+		
+		<pre class="file" id="file17" style="display: none">package grabbit
+
+import (
+        "context"
+        "time"
+
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// SecretProvider allows passing a bespoke method for providing the
+// secret required when connecting to the Rabbit engine.
+// See [WithConnectionOptionPassword].
+type SecretProvider interface {
+        Password() (string, error)
+}
+
+// DelayProvider allows passing a bespoke method for providing the
+// delay policy for waiting between reconnection attempts.
+// See [WithConnectionOptionDelay], [WithChannelOptionDelay]. TIP:
+// one could pass en exponential delayer derived from the 'retry' counter.
+type DelayProvider interface {
+        Delay(retry int) time.Duration
+}
+
+// DefaultDelayer allows defining a basic exponential delay policy.
+// The implementation defaults to using NewDefaultDelayer
+type DefaultDelayer struct {
+        Value    time.Duration
+        RetryCap int
+}
+
+// NewDefaultDelayer creates a DefaultDelayer with base 200ms and a retry cap of 7.
+// RetryCap clamps the delay exponent, never the attempt count: attempts stay
+// unbounded until the context is cancelled or a callback vetoes recovery, while
+// the delay saturates at base * 2^(cap-1).
+func NewDefaultDelayer() DefaultDelayer <span class="cov8" title="1">{
+        return DefaultDelayer{
+                Value:    200 * time.Millisecond,
+                RetryCap: 7,
+        }
+}</span>
+
+// Delay implements the DelayProvider i/face for the DefaultDelayer.
+func (delayer DefaultDelayer) Delay(retry int) time.Duration <span class="cov8" title="1">{
+
+        retryCap := ClampInt(delayer.RetryCap, 7, 10)
+        attempt := ClampInt(retry, 1, retryCap)
+
+        // Exponential backoff with jitter
+        delay := time.Duration(int64(delayer.Value) * (1 &lt;&lt; (attempt - 1)))
+        jitter := time.Duration(float64(delay) * 0.1) // 10% jitter
+        delay += time.Duration(random(int64(jitter)))
+
+        return delay
+}</span>
+
+// random returns a non-negative pseudo-random number in [0,n).
+func random(n int64) int64 <span class="cov8" title="1">{
+        if n &lt;= 0 </span><span class="cov8" title="1">{
+                return 0
+        }</span>
+        <span class="cov8" title="1">return time.Now().UnixNano() % n</span>
+}
+
+// CallbackWhenDown defines a function type used when connection was lost.
+// Returns false when want aborting this connection.
+// Pass your implementations via [WithChannelOptionDown] and [WithConnectionOptionDown].
+type CallbackWhenDown func(name string, err OptionalError) bool
+
+// CallbackWhenUp defines a function type used after a successful connection or channel recovery.
+// Applications can define their own handler and pass it via
+// [WithConnectionOptionUp] and [WithChannelOptionUp].
+type CallbackWhenUp func(name string)
+
+// CallbackNotifyPublish defines a function type for handling the publish notifications.
+// Applications can define their own handler and pass it via [WithChannelOptionNotifyPublish].
+type CallbackNotifyPublish func(confirm amqp.Confirmation, ch *Channel)
+
+// CallbackNotifyReturn defines a function type for handling the return notifications.
+// Applications can define their own handler and pass it via [WithChannelOptionNotifyReturn].
+type CallbackNotifyReturn func(confirm amqp.Return, ch *Channel)
+
+// DeliveriesProperties captures the common attributes of multiple commonly grouped
+// (i.e. received over same channel in one go) deliveries. It is an incomplete [amqp.Delivery]
+type DeliveriesProperties struct {
+        Headers amqp.Table // Application or header exchange table
+        // Properties; assume all are common
+        ContentType     string // MIME content type
+        ContentEncoding string // MIME content encoding
+        DeliveryMode    uint8  // queue implementation use - non-persistent (1) or persistent (2)
+        Priority        uint8  // queue implementation use - 0 to 9
+        ConsumerTag     string // client tag as provided during consumer registration
+        Exchange        string // basic.publish exchange
+        RoutingKey      string // basic.publish routing key
+}
+
+// DeliveryPropsFrom generates a DeliveriesProperties struct from an amqp.Delivery.
+//
+// Takes a pointer to an amqp.Delivery as the parameter and returns a DeliveriesProperties struct.
+func DeliveryPropsFrom(d *amqp.Delivery) (prop DeliveriesProperties) <span class="cov8" title="1">{
+        return DeliveriesProperties{
+                Headers:         d.Headers,
+                ContentType:     d.ContentType,
+                ContentEncoding: d.ContentEncoding,
+                DeliveryMode:    d.DeliveryMode,
+                Priority:        d.Priority,
+                ConsumerTag:     d.ConsumerTag,
+                Exchange:        d.Exchange,
+                RoutingKey:      d.RoutingKey,
+        }
+}</span>
+
+// DeliveryPayload subtypes the actual content of deliveries
+type DeliveryPayload []byte
+
+// DeliveryData isolates the data part of each specific delivered message
+type DeliveryData struct {
+        Body        DeliveryPayload // actual data payload
+        DeliveryTag uint64          // sequential number of this message
+        Redelivered bool            // message has been re-enqueued
+        Expiration  string          // message expiration spec
+        MessageId   string          // message identifier
+        Timestamp   time.Time       // message timestamp
+        Type        string          // message type name
+        UserId      string          // user of the publishing connection
+        AppId       string          // application id
+}
+
+// DeliveryDataFrom creates a DeliveryData object from an amqp.Delivery object.
+//
+// It takes a pointer to an amqp.Delivery object as its parameter and returns a DeliveryData object.
+func DeliveryDataFrom(d *amqp.Delivery) (data DeliveryData) <span class="cov8" title="1">{
+        return DeliveryData{
+                Body:        d.Body,
+                DeliveryTag: d.DeliveryTag,
+                Redelivered: d.Redelivered,
+                Expiration:  d.Expiration,
+                MessageId:   d.MessageId,
+                Timestamp:   d.Timestamp,
+                Type:        d.Type,
+                UserId:      d.UserId,
+                AppId:       d.AppId,
+        }
+}</span>
+
+// CallbackProcessMessages defines a user passed function for processing the received messages.
+// Applications can define their own handler and pass it via [WithChannelOptionProcessor].
+type CallbackProcessMessages func(props *DeliveriesProperties, messages []DeliveryData, mustAck bool, ch *Channel)
+
+// RecordOutcome defines how the library settles a single delivery on the
+// per-record concurrent path. The zero value is [RecordNackRequeue]: an
+// undecided or zero-initialized outcome redelivers the message instead of
+// silently acknowledging it.
+type RecordOutcome int
+
+//go:generate stringer -type=RecordOutcome -linecomment
+const (
+        RecordNackRequeue RecordOutcome = iota // NACK, requeue for redelivery
+        RecordAck                              // ACK, processed
+        RecordNackDrop                         // NACK, drop without requeue
+)
+
+// CallbackProcessRecord defines a user passed function for processing a single
+// received message on the per-record concurrent path.
+// Applications can define their own handler and pass it via
+// [WithChannelOptionProcessRecord].
+//
+// The callback receives no [Channel] and no must-ack flag: the library owns
+// acknowledgment and settles each returned [RecordOutcome] as an individual
+// (multiple=false) wire call. The props.Headers map is a shared reference and
+// must be treated as read-only. Consecutive records may run concurrently, so
+// implementations must be concurrency-safe and must not rely on ordering.
+type CallbackProcessRecord func(props *DeliveriesProperties, message DeliveryData) RecordOutcome
+
+// CallbackWhenRecovering defines a function used prior to recovering a connection.
+// Returns false when want aborting this connection.
+// Applications can define their own handler and pass it via
+// [WithChannelOptionRecovering] and [WithConnectionOptionRecovering].
+type CallbackWhenRecovering func(name string, retry int) bool
+
+// callbackAllowedRecovery performs the user test
+// (when provided via WithConnectionOptionRecovering, WithChannelOptionRecovering)
+// for allowing the recovery process. Returning 'false' will break out the reconnecting loop
+// (impl.details chanReconnectLoop, connReconnectLoop).
+func callbackAllowedRecovery(cb CallbackWhenRecovering, name string, attempt int) bool <span class="cov8" title="1">{
+        return cb == nil || cb(name, attempt)
+}</span>
+
+// callbackAllowedDown performs the user test
+// (when provided via [WithChannelOptionDown], [WithConnectionOptionDown])
+// for allowing continuing to the recovery process. Returning 'false' will break out the reconnecting loop
+// (impl.details connRecover, chanRecover).
+func callbackAllowedDown(cb CallbackWhenDown, name string, err OptionalError) bool <span class="cov8" title="1">{
+        return cb == nil || cb(name, err)
+}</span>
+
+// callbackDoUp performs the user action (when provided via WithChannelOptionUp, WithConnectionOptionUp)
+// as part of completion of a new connection (chanReconnectLoop-&gt;chanGetNew) or
+// channel (chanReconnectLoop-&gt;chanGetNew).
+func callbackDoUp(want bool, cb CallbackWhenUp, name string) <span class="cov8" title="1">{
+        if want &amp;&amp; cb != nil </span><span class="cov8" title="1">{
+                cb(name)
+        }</span>
+}
+
+// delayerCompleted waits for the provided (WithConnectionOptionDelay, WithChannelOptionDelay)
+// or default (DefaultDelayer) timing-out policy to complete as part of the recovery loop
+// (see chanReconnectLoop, connReconnectLoop).
+func delayerCompleted(ctx context.Context, delayer DelayProvider, attempt int) bool <span class="cov8" title="1">{
+        select </span>{
+        case &lt;-ctx.Done():<span class="cov8" title="1">
+                return false</span>
+        case &lt;-time.After(delayer.Delay(attempt)):<span class="cov8" title="1"></span>
+        }
+
+        <span class="cov8" title="1">return true</span>
+}
+</pre>
+		
+		<pre class="file" id="file18" style="display: none">package traceutils
+
+import (
+        "context"
+        "fmt"
+        "reflect"
+)
+
+type ParamsTrace struct {
+        Name  string // kind of params
+        Tag   string // instance of same params
+        Value any    // any of the Params&lt;Name&gt; struct
+}
+
+func (p ParamsTrace) String() string <span class="cov8" title="1">{
+        return p.Name + "." + p.Tag
+}</span>
+
+type ErrorTrace struct {
+        Name string // kind of params
+        Tag  string // instance of same params
+        Err  error
+}
+
+type FieldExpectation struct {
+        Field string // name of field (in ParamsTrace.Value) to test
+        Value reflect.Value
+}
+
+type TraceValidator struct {
+        Name         string // kind of params
+        Tag          string // instance of same params
+        Expectations []FieldExpectation
+}
+
+type TraceChannelName string
+
+const (
+        TraceChannelParamsName  = TraceChannelName("params_channel")
+        TraceChannelResultsName = TraceChannelName("results_channel")
+)
+
+// ConsumeTracesContext sets ParamsCh and ResultsCh and starts a ParamsTrace loop processing goroutine.
+// Call it directly from your tests without a 'go' wrapper.
+func ConsumeTracesContext(validators []TraceValidator) (context.Context, context.CancelFunc) <span class="cov8" title="1">{
+        paramsCh := make(chan ParamsTrace, 32)
+        resultsCh := make(chan ErrorTrace, 32)
+
+        ctx := context.Background()
+        ctx = context.WithValue(ctx, TraceChannelParamsName, paramsCh)
+        ctx = context.WithValue(ctx, TraceChannelResultsName, resultsCh)
+        ctxMaster, ctxCancel := context.WithCancel(ctx)
+
+        go doConsumeTraces(ctxMaster, validators)
+        return ctxMaster, ctxCancel
+}</span>
+
+func doConsumeTraces(ctx context.Context, validators []TraceValidator) <span class="cov8" title="1">{
+        paramsCh := ctx.Value(TraceChannelParamsName).(chan ParamsTrace)
+        resultsCh := ctx.Value(TraceChannelResultsName).(chan ErrorTrace)
+
+        for </span><span class="cov8" title="1">{
+                select </span>{
+                case trace := &lt;-paramsCh:<span class="cov8" title="1">
+                        var expected []FieldExpectation
+                        for _, v := range validators </span><span class="cov8" title="1">{
+                                if v.Name == trace.Name &amp;&amp; v.Tag == trace.Tag </span><span class="cov8" title="1">{
+                                        expected = v.Expectations
+                                        break</span>
+                                }
+                        }
+                        <span class="cov8" title="1">params := reflect.ValueOf(trace.Value)
+                        for _, e := range expected </span><span class="cov8" title="1">{
+                                param := params.FieldByName(e.Field)
+                                if !param.IsValid() </span><span class="cov8" title="1">{
+                                        resultsCh &lt;- ErrorTrace{
+                                                Name: trace.Name,
+                                                Tag:  trace.Tag,
+                                                Err:  fmt.Errorf("field %s not found. Adjust your FieldExpectation(s)", e.Field),
+                                        }
+                                        continue</span>
+                                }
+                                // maps are not comparable and require special handling
+                                <span class="cov8" title="1">if param.Kind() == reflect.Map </span><span class="cov8" title="1">{
+                                        if !reflect.DeepEqual(param.Interface(), e.Value.Interface()) </span><span class="cov8" title="1">{
+                                                resultsCh &lt;- ErrorTrace{
+                                                        Name: trace.Name,
+                                                        Tag:  trace.Tag,
+                                                        Err: fmt.Errorf(
+                                                                "field %s mismatch: Expected %#v, got %#v",
+                                                                e.Field,
+                                                                e.Value,
+                                                                param,
+                                                        ),
+                                                }
+                                        }</span>
+                                        <span class="cov8" title="1">continue</span>
+                                }
+                                <span class="cov8" title="1">if !param.Equal(e.Value) </span><span class="cov8" title="1">{
+                                        resultsCh &lt;- ErrorTrace{
+                                                Name: trace.Name,
+                                                Tag:  trace.Tag,
+                                                Err: fmt.Errorf(
+                                                        "field %s mismatch: Expected %#v, got %#v",
+                                                        e.Field,
+                                                        e.Value,
+                                                        param,
+                                                ),
+                                        }
+                                }</span>
+                        }
+                case &lt;-ctx.Done():<span class="cov8" title="1">
+                        return</span>
+                }
+        }
+}
+</pre>
+		
+		<pre class="file" id="file19" style="display: none">//go:build test_env
+
+package traceutils
+
+import (
+        "context"
+
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+func Confirm(ctx context.Context, noWait bool) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "Confirm",
+                Value: ParamsConfirm{
+                        NoWait: noWait,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func Consume(ctx context.Context, queue, consumer string, autoAck, exclusive, noLocal, noWait bool, args amqp.Table) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "Consume",
+                Tag:  consumer,
+                Value: ParamsConsume{
+                        queue, consumer, autoAck, exclusive, noLocal, noWait, args,
+                },
+        }
+
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func ConsumeWithContext(ctx context.Context, queue, consumer string, autoAck, exclusive, noLocal, noWait bool, args amqp.Table) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "ConsumeWithContext",
+                Tag:  consumer,
+                Value: ParamsConsume{
+                        Queue:     queue,
+                        Consumer:  consumer,
+                        AutoAck:   autoAck,
+                        Exclusive: exclusive,
+                        NoLocal:   noLocal,
+                        NoWait:    noWait,
+                        Args:      args,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func ExchangeBind(ctx context.Context, destination, key, source string, noWait bool, args amqp.Table) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "ExchangeBind",
+                Tag:  destination,
+                Value: ParamsExchangeBind{
+                        destination, key, source, noWait, args,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func ExchangeDeclare(ctx context.Context, name, kind string, durable, autoDelete, internal, noWait bool, args amqp.Table) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "ExchangeDeclare",
+                Tag:  name,
+                Value: ParamsExchangeDeclare{
+                        name, kind, durable, autoDelete, internal, noWait, args,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func ExchangeDelete(ctx context.Context, name string, ifUnused, noWait bool) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "ExchangeDelete",
+                Tag:  name,
+                Value: ParamsExchangeDelete{
+                        name, ifUnused, noWait,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func Flow(ctx context.Context, active bool) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "Flow",
+                Value: ParamsFlow{
+                        Active: active,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func Get(ctx context.Context, queue string, autoAck bool) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "Get",
+                Tag:  queue,
+                Value: ParamsGet{
+                        Queue:   queue,
+                        AutoAck: autoAck,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func Publish(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "Publish",
+                Tag:  exchange + "." + key,
+                Value: ParamsPublishWithContext{
+                        Exchange:  exchange,
+                        Key:       key,
+                        Mandatory: mandatory,
+                        Immediate: immediate,
+                        Msg:       msg,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func PublishWithContext(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "PublishWithContext",
+                Tag:  key,
+                Value: ParamsPublishWithContext{
+                        exchange, key, mandatory, immediate, msg,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func PublishWithDeferredConfirm(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "PublishWithDeferredConfirm",
+                Tag:  exchange + "." + key,
+                Value: ParamsPublishWithContext{
+                        Exchange:  exchange,
+                        Key:       key,
+                        Mandatory: mandatory,
+                        Immediate: immediate,
+                        Msg:       msg,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func PublishWithDeferredConfirmWithContext(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "PublishWithDeferredConfirmWithContext",
+                Tag:  key,
+                Value: ParamsPublishWithContext{
+                        exchange, key, mandatory, immediate, msg,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func Qos(ctx context.Context, prefetchCount, prefetchSize int, global bool) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "Qos",
+                Tag:  "",
+                Value: ParamsQoS{
+                        prefetchCount, prefetchSize, global,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func QueueBind(ctx context.Context, queue, key, exchange string, noWait bool, args amqp.Table) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "QueueBind",
+                Tag:  queue,
+                Value: ParamsQueueBind{
+                        queue, key, exchange, noWait, args,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func QueueDeclare(ctx context.Context, name string, durable, autoDelete, exclusive, noWait bool, args amqp.Table) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "QueueDeclare",
+                Tag:  name,
+                Value: ParamsQueueDeclare{
+                        name, durable, autoDelete, exclusive, noWait, args,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func QueueDeclarePassive(ctx context.Context, name string, durable, autoDelete, exclusive, noWait bool, args amqp.Table) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "QueueDeclarePassive",
+                Tag:  name,
+                Value: ParamsQueueDeclare{
+                        name, durable, autoDelete, exclusive, noWait, args,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func QueueDelete(ctx context.Context, name string, ifUnused, ifEmpty, noWait bool) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "QueueDelete",
+                Tag:  name,
+                Value: ParamsQueueDelete{
+                        name, ifUnused, ifEmpty, noWait,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func QueuePurge(ctx context.Context, name string, noWait bool) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "QueuePurge",
+                Tag:  name,
+                Value: ParamsQueuePurge{
+                        name, noWait,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func QueueUnbind(ctx context.Context, name, key, exchange string, args amqp.Table) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "QueueUnbind",
+                Tag:  name,
+                Value: ParamsQueueBind{
+                        Queue:    name,
+                        Key:      key,
+                        Exchange: exchange,
+                        Args:     args,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func Recover(ctx context.Context, requeue bool) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name: "Recover",
+                Value: ParamsRecover{
+                        Requeue: requeue,
+                },
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func Tx(ctx context.Context) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name:  "Tx",
+                Value: ParamsTx{},
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func TxCommit(ctx context.Context) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name:  "TxCommit",
+                Value: ParamsTxCommit{},
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+
+func TxRollback(ctx context.Context) <span class="cov8" title="1">{
+        p := ParamsTrace{
+                Name:  "TxRollback",
+                Value: ParamsTxRollback{},
+        }
+        // not all tests want to use the channel
+        if paramsCh := ctx.Value(TraceChannelParamsName); paramsCh != nil </span><span class="cov8" title="1">{
+                paramsCh.(chan ParamsTrace) &lt;- p
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file20" style="display: none">package grabbit
+
+import (
+        "fmt"
+        "time"
+
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// Publisher implements an object allowing calling applications
+// to publish messages on already established connections.
+// Create a publisher instance by calling [NewPublisher].
+type Publisher struct {
+        channel *Channel         // assigned channel
+        opt     PublisherOptions // specific options
+}
+
+// defaultNotifyPublish provides a base implementation of [CallbackNotifyPublish] which can be
+// overwritten with [WithChannelOptionNotifyPublish]. If confirm.Ack is false
+// it sends an [EventMessagePublished] kind of event over the notification channel
+// (see [WithChannelOptionNotification]) with a literal error containing the delivery tag;
+// on success the event is raised with no error set.
+func defaultNotifyPublish(confirm amqp.Confirmation, ch *Channel) <span class="cov8" title="1">{
+        optError := OptionalError{}
+        if !confirm.Ack </span><span class="cov8" title="1">{
+                optError = SomeErrFromString(
+                        fmt.Sprintf("delivery tag %d confirmation %v", confirm.DeliveryTag, confirm.Ack),
+                )
+        }</span>
+        <span class="cov8" title="1">Event{
+                SourceType: CliChannel,
+                SourceName: ch.opt.name,
+                Kind:       EventMessagePublished,
+                Err:        optError,
+        }.raise(ch.opt.notifier)</span>
+}
+
+// defaultNotifyReturn provides a base implementation of [CallbackNotifyReturn] which can be
+// overwritten with [WithChannelOptionNotifyReturn].
+// It sends an [EventMessageReturned] kind of event over the notification channel
+// (see [WithChannelOptionNotification]) with a literal error containing the return message ID.
+func defaultNotifyReturn(msg amqp.Return, ch *Channel) <span class="cov8" title="1">{
+        Event{
+                SourceType: CliChannel,
+                SourceName: ch.opt.name,
+                Kind:       EventMessageReturned,
+                Err: SomeErrFromString(
+                        fmt.Sprintf("message %s returned", msg.MessageId),
+                ),
+        }.raise(ch.opt.notifier)
+}</span>
+
+// Channel returns the managed [Channel] which can be further used to extract [SafeBaseChan]
+func (p *Publisher) Channel() *Channel <span class="cov8" title="1">{
+        return p.channel
+}</span>
+
+// NewPublisher creates a publisher with the desired options.
+// It creates and opens a new dedicated [Channel] using the passed shared connection.
+func NewPublisher(conn *Connection, opt PublisherOptions, optionFuncs ...func(*ChannelOptions)) *Publisher <span class="cov8" title="1">{
+        useParams := ChanUsageParameters{
+                PublisherUsageOptions: opt.PublisherUsageOptions,
+        }
+        // copy first so the caller-owned variadic backing array is never mutated;
+        // usage params stay last so they override any user-supplied ones.
+        chanOpt := append(append([]func(*ChannelOptions){}, optionFuncs...),
+                WithChannelOptionUsageParams(useParams))
+
+        return &amp;Publisher{
+                channel: NewChannel(conn, chanOpt...),
+                opt:     opt,
+        }
+}</span>
+
+// AwaitDeferredConfirmation waits for the confirmation of a deferred action and updates its outcome.
+//
+// It takes in a deferred confirmation object and a time duration for the timeout.
+// It returns the updated deferred confirmation object.
+//
+// When the channel is not in confirm mode (or d is nil) there is nothing to wait
+// for: the outcome is set to [ConfirmationDisabled] and the call returns
+// immediately, without consuming the timeout (see [DeferredConfirmation.Enabled]).
+func (p *Publisher) AwaitDeferredConfirmation(d *DeferredConfirmation, tmr time.Duration) *DeferredConfirmation <span class="cov8" title="1">{
+        // Enabled is nil-safe, so one test covers both a missing handle and a nil wrapper.
+        if !d.Enabled() </span><span class="cov8" title="1">{
+                if d != nil </span><span class="cov8" title="1">{
+                        d.Outcome = ConfirmationDisabled
+                }</span>
+                <span class="cov8" title="1">return d</span>
+        }
+
+        <span class="cov8" title="1">select </span>{
+        case &lt;-time.After(tmr):<span class="cov8" title="1">
+                d.Outcome = ConfirmationTimeOut</span>
+        case &lt;-p.opt.Context.Done():<span class="cov8" title="1">
+                d.Outcome = ConfirmationClosed</span>
+        // FIXME: could this be triggered by recovery before the channel's context?
+        case &lt;-d.Done():<span class="cov8" title="1">
+                if d.RequestSequence &gt; d.DeliveryTag </span><span class="cov0" title="0">{
+                        d.Outcome = ConfirmationPrevious
+                }</span> else<span class="cov8" title="1"> if d.Acked() </span><span class="cov8" title="1">{
+                        d.Outcome = ConfirmationACK
+                }</span> else<span class="cov0" title="0"> {
+                        d.Outcome = ConfirmationNAK
+                }</span>
+        }
+
+        <span class="cov8" title="1">return d</span>
+}
+
+// Publish wraps the amqp.PublishWithContext using the internal [PublisherOptions]
+// cached when the publisher was created.
+func (p *Publisher) Publish(msg amqp.Publishing) error <span class="cov8" title="1">{
+
+        if p.channel.IsClosed() </span><span class="cov8" title="1">{
+                return amqp.ErrClosed
+        }</span>
+
+        <span class="cov8" title="1">return p.channel.PublishWithContext(
+                p.opt.Context, p.opt.Exchange, p.opt.Key, p.opt.Mandatory, p.opt.Immediate,
+                msg)</span>
+}
+
+// PublishDeferredConfirm wraps the amqp.PublishWithDeferredConfirmWithContext using the internal [PublisherOptions]
+// cached when the publisher was created.
+//
+// When the channel is not in confirm mode (see
+// [PublisherOptions.WithConfirmationsCount]) the returned confirmation has no
+// amqp handle: [DeferredConfirmation.Enabled] reports false and
+// [DeferredConfirmation.Outcome] is already [ConfirmationDisabled]. The message
+// itself is published as usual.
+func (p *Publisher) PublishDeferredConfirm(msg amqp.Publishing) (*DeferredConfirmation, error) <span class="cov8" title="1">{
+        if p.channel.IsClosed() </span><span class="cov8" title="1">{
+                return nil, amqp.ErrClosed
+        }</span>
+
+        <span class="cov8" title="1">var err error
+        confirmation := &amp;DeferredConfirmation{
+                Outcome:         ConfirmationClosed,
+                ChannelName:     p.channel.Name(),
+                Queue:           p.channel.Queue(),
+                RequestSequence: p.channel.GetNextPublishSeqNo(),
+        }
+        confirmation.DeferredConfirmation, err = p.channel.PublishWithDeferredConfirmWithContext(
+                p.opt.Context, p.opt.Exchange, p.opt.Key, p.opt.Mandatory, p.opt.Immediate, msg)
+        if err == nil &amp;&amp; !confirmation.Enabled() </span><span class="cov8" title="1">{
+                confirmation.Outcome = ConfirmationDisabled // confirm mode off: nothing to await
+        }</span>
+
+        <span class="cov8" title="1">return confirmation, err</span>
+}
+
+// PublishWithOptions wraps the amqp.PublishWithContext using the passed options.
+func (p *Publisher) PublishWithOptions(opt PublisherOptions, msg amqp.Publishing) error <span class="cov8" title="1">{
+
+        if p.channel.IsClosed() </span><span class="cov8" title="1">{
+                return amqp.ErrClosed
+        }</span>
+
+        <span class="cov8" title="1">return p.channel.PublishWithContext(
+                opt.Context, opt.Exchange, opt.Key, opt.Mandatory, opt.Immediate,
+                msg)</span>
+}
+
+// PublishDeferredConfirmWithOptions wraps the amqp.PublishWithDeferredConfirmWithContext using the passed options.
+//
+// The confirm-mode caveat of [Publisher.PublishDeferredConfirm] applies here too.
+func (p *Publisher) PublishDeferredConfirmWithOptions(opt PublisherOptions, msg amqp.Publishing) (*DeferredConfirmation, error) <span class="cov8" title="1">{
+        if p.channel.IsClosed() </span><span class="cov8" title="1">{
+                return nil, amqp.ErrClosed
+        }</span>
+
+        <span class="cov8" title="1">var err error
+        confirmation := &amp;DeferredConfirmation{
+                Outcome:         ConfirmationClosed,
+                ChannelName:     p.channel.Name(),
+                Queue:           p.channel.Queue(),
+                RequestSequence: p.channel.GetNextPublishSeqNo(),
+        }
+        confirmation.DeferredConfirmation, err = p.channel.PublishWithDeferredConfirmWithContext(
+                opt.Context, opt.Exchange, opt.Key, opt.Mandatory, opt.Immediate, msg)
+        if err == nil &amp;&amp; !confirmation.Enabled() </span><span class="cov8" title="1">{
+                confirmation.Outcome = ConfirmationDisabled // confirm mode off: nothing to await
+        }</span>
+
+        <span class="cov8" title="1">return confirmation, err</span>
+}
+
+// Available returns the status of both the underlying connection and channel.
+// (prefer using AwaitStatus method)
+func (p *Publisher) Available() (bool, bool) <span class="cov8" title="1">{
+        return !p.channel.conn.IsClosed(), !p.channel.IsClosed()
+}</span>
+
+// AwaitStatus waits till the channel is in the desired state or timeout expires.
+// It delegates operation to the supporting [Channel].
+// Pass 'true' for testing open/active, 'false' for testing if closed.
+func (p *Publisher) AwaitStatus(established bool, timeout time.Duration) bool <span class="cov8" title="1">{
+        return p.channel.AwaitStatus(established, timeout)
+}</span>
+
+// AwaitManager waits till the managing goroutine is in the desired state or timeout expires.
+// Provided as a helper tool to confirm the lifespan of the Connection has expired
+// (no goroutine leak) and not usually called from the user application layer.
+// It delegates operation to the supporting [Channel].
+func (p *Publisher) AwaitManager(active bool, timeout time.Duration) bool <span class="cov8" title="1">{
+        return p.channel.AwaitManager(active, timeout)
+}</span>
+
+// Close shuts down cleanly the publisher channel.
+func (p *Publisher) Close() error <span class="cov8" title="1">{
+        return p.channel.Close()
+}</span>
+</pre>
+		
+		<pre class="file" id="file21" style="display: none">package grabbit
+
+import (
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// ConfirmationOutcome describes how a publish confirmation was resolved.
+type ConfirmationOutcome int
+
+//go:generate stringer -type=ConfirmationOutcome  -linecomment
+const (
+        ConfirmationTimeOut  ConfirmationOutcome = iota // no timely response
+        ConfirmationClosed                              // data confirmation channel is closed
+        ConfirmationDisabled                            // base channel has not been put into confirm mode
+        ConfirmationPrevious                            // lower sequence number than expected
+        ConfirmationACK                                 // ACK (publish confirmed)
+        ConfirmationNAK                                 // NAK (publish negative acknowledgement)
+)
+
+// DeferredConfirmation wraps [amqp.DeferredConfirmation] with additional data.
+// It inherits (by embedding) the original fields and functionality from the
+// amqp object, except Wait/Acked/Done which are nil-safe here.
+//
+// The embedded handle only exists when the publisher channel is in confirm mode
+// (see [PublisherOptions.WithConfirmationsCount]). With confirmations disabled it
+// is nil, [DeferredConfirmation.Enabled] reports false and
+// [DeferredConfirmation.Outcome] is [ConfirmationDisabled]; the publish itself
+// still happened, but no broker acknowledgement will ever arrive. Promoted fields
+// such as DeliveryTag only carry data while Enabled is true.
+type DeferredConfirmation struct {
+        *amqp.DeferredConfirmation                     // wrapped low level confirmation
+        Outcome                    ConfirmationOutcome // acknowledgment received stats
+        RequestSequence            uint64              // sequence of the original request (GetNextPublishSeqNo)
+        ChannelName                string              // channel name of the publisher
+        Queue                      string              // queue name of the publisher
+}
+
+// noConfirmationDone is the already-closed channel Done returns when there is no
+// confirmation to wait for.
+var noConfirmationDone = func() &lt;-chan struct{} <span class="cov8" title="1">{
+        done := make(chan struct{})
+        close(done)
+        return done
+}</span>()
+
+// Enabled reports whether a confirmation handle exists, i.e. the publisher channel
+// is in confirm mode. When false no broker confirmation will ever arrive and the
+// outcome is [ConfirmationDisabled].
+func (d *DeferredConfirmation) Enabled() bool <span class="cov8" title="1">{
+        return d != nil &amp;&amp; d.DeferredConfirmation != nil
+}</span>
+
+// Done returns the channel closed once the confirmation is settled, or an
+// already-closed channel when there is no confirmation to wait for.
+// It mirrors [amqp.DeferredConfirmation.Done] without panicking on a missing handle.
+func (d *DeferredConfirmation) Done() &lt;-chan struct{} <span class="cov8" title="1">{
+        if !d.Enabled() </span><span class="cov8" title="1">{
+                return noConfirmationDone
+        }</span>
+        <span class="cov8" title="1">return d.DeferredConfirmation.Done()</span>
+}
+
+// Wait waits for the confirmation and reports whether it arrived, returning false
+// immediately when there is no confirmation to wait for.
+// It mirrors [amqp.DeferredConfirmation.Wait] without panicking on a missing handle.
+func (d *DeferredConfirmation) Wait() bool <span class="cov8" title="1">{
+        if !d.Enabled() </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov0" title="0">return d.DeferredConfirmation.Wait()</span>
+}
+
+// Acked reports whether the broker acknowledged the publish, returning false when
+// there is no confirmation to check.
+// It mirrors [amqp.DeferredConfirmation.Acked] without panicking on a missing handle.
+func (d *DeferredConfirmation) Acked() bool <span class="cov8" title="1">{
+        if !d.Enabled() </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">return d.DeferredConfirmation.Acked()</span>
+}
+</pre>
+		
+		<pre class="file" id="file22" style="display: none">package grabbit
+
+import "context"
+
+// PublisherUsageOptions defines parameters for driving the publishers
+// behavior and indicating to the supporting channel that publishing
+// operations are enabled.
+type PublisherUsageOptions struct {
+        ConfirmationCount  int  // size of publishing confirmations over the amqp channel; 0 disables confirm mode
+        ConfirmationNoWait bool // publisher confirmation mode parameter
+        IsPublisher        bool // indicates if this chan is used for publishing
+
+}
+
+// PublisherOptions defines publisher specific parameters. Mostly used as defaults for
+// sending messages and inner channel functionality.
+type PublisherOptions struct {
+        PublisherUsageOptions
+        Context   context.Context // controlling environment
+        Exchange  string          // routing exchange
+        Key       string          // routing key (usually queue name)
+        Mandatory bool            // delivery is mandatory
+        Immediate bool            // delivery is immediate
+}
+
+// DefaultPublisherOptions creates some sane defaults for publishing messages.
+// Note: The Message/payload itself must still be an amqp.Publishing object,
+// fully under application's control.
+//
+// Confirmation mode is enabled by default (a 10-deep confirmation buffer). Pass
+// [PublisherOptions.WithConfirmationsCount](0) to publish fire-and-forget.
+func DefaultPublisherOptions() PublisherOptions <span class="cov8" title="1">{
+        return PublisherOptions{
+                PublisherUsageOptions: PublisherUsageOptions{
+                        ConfirmationCount:  10,
+                        ConfirmationNoWait: false,
+                        IsPublisher:        true,
+                },
+                Context:   context.TODO(),
+                Exchange:  "",
+                Key:       "",
+                Mandatory: false,
+                Immediate: false,
+        }
+}</span>
+
+// WithConfirmationNoWait sets publisher's confirmation mode.
+// Returns the updated PublisherOptions.
+//
+// WARNING: True parameter seems to block the Confirm operation on the channel.
+func (opt *PublisherOptions) WithConfirmationNoWait(confNoWait bool) *PublisherOptions <span class="cov8" title="1">{
+        opt.ConfirmationNoWait = confNoWait
+        return opt
+}</span>
+
+// WithContext sets the publisher's context.
+//
+// This context is specific to publishing operations and may be different than the supporting channel's context.
+// We still recommended using the same value for both though unless you want strict control of e.g.
+// [Publish, PublishWithOptions, PublishDeferredConfirm, PublishDeferredConfirmWithOptions, AwaitDeferredConfirmation].
+// Returns the updated PublisherOptions.
+func (opt *PublisherOptions) WithContext(ctx context.Context) *PublisherOptions <span class="cov8" title="1">{
+        opt.Context = ctx
+        return opt
+}</span>
+
+// WithExchange sets the publisher's routing exchange.
+// Returns the updated PublisherOptions.
+func (opt *PublisherOptions) WithExchange(exchange string) *PublisherOptions <span class="cov8" title="1">{
+        opt.Exchange = exchange
+        return opt
+}</span>
+
+// WithKey sets the publisher's routing key.
+// Returns the updated PublisherOptions.
+func (opt *PublisherOptions) WithKey(key string) *PublisherOptions <span class="cov8" title="1">{
+        opt.Key = key
+        return opt
+}</span>
+
+// WithMandatory sets the deliveries being mandatory flag.
+// Returns the updated PublisherOptions.
+func (opt *PublisherOptions) WithMandatory(mandatory bool) *PublisherOptions <span class="cov8" title="1">{
+        opt.Mandatory = mandatory
+        return opt
+}</span>
+
+// WithImmediate sets the deliveries being immediate flag.
+// Returns the updated PublisherOptions.
+//
+// WARNING: True is no longer supported by recent RabbitMQ server.
+// Other engines like LavinMQ (v2.5.1) seem to work fine.
+// (Ref: https://github.com/streadway/amqp/issues/45)
+func (opt *PublisherOptions) WithImmediate(immediate bool) *PublisherOptions <span class="cov8" title="1">{
+        opt.Immediate = immediate
+        return opt
+}</span>
+
+// WithConfirmationsCount sets the number of confirmations required (capacity of amqp.Confirmation).
+// Pass a zero value to disable the publishing confirmation mechanism.
+//
+// Disabling means the publisher channel is not put into confirm mode: publishes are
+// fire-and-forget and the broker sends no acknowledgements. Consequences:
+//   - [Publisher.Publish] only reports transport errors, not broker rejections or
+//     dropped messages;
+//   - the default [CallbackNotifyPublish] stops firing, so no
+//     [EventMessagePublished] events are raised;
+//   - [Publisher.PublishDeferredConfirm] yields a confirmation without an amqp
+//     handle ([DeferredConfirmation.Enabled] false, outcome
+//     [ConfirmationDisabled]).
+//
+// Useful for loss-tolerant or high-rate traffic (metrics, logs, expirable/derivable
+// data) where the per-message acknowledgement cost is not worth paying.
+//
+// Note: AMQP does not allow confirm mode and transactions on the same channel, so
+// transactional work must use a plain [Channel] (via [NewChannel]), which never
+// selects confirm mode. Setting the count below zero behaves like zero.
+//
+// Returns the updated PublisherOptions.
+func (opt *PublisherOptions) WithConfirmationsCount(count int) *PublisherOptions <span class="cov8" title="1">{
+        opt.ConfirmationCount = count
+        return opt
+}</span>
+</pre>
+		
+		<pre class="file" id="file23" style="display: none">// Code generated by "stringer -type=RecordOutcome -linecomment"; DO NOT EDIT.
+
+package grabbit
+
+import "strconv"
+
+func _() {
+        // An "invalid array index" compiler error signifies that the constant values have changed.
+        // Re-run the stringer command to generate them again.
+        var x [1]struct{}
+        _ = x[RecordNackRequeue-0]
+        _ = x[RecordAck-1]
+        _ = x[RecordNackDrop-2]
+}
+
+const _RecordOutcome_name = "NACK, requeue for redeliveryACK, processedNACK, drop without requeue"
+
+var _RecordOutcome_index = [...]uint8{0, 28, 42, 68}
+
+func (i RecordOutcome) String() string <span class="cov8" title="1">{
+        idx := int(i) - 0
+        if i &lt; 0 || idx &gt;= len(_RecordOutcome_index)-1 </span><span class="cov8" title="1">{
+                return "RecordOutcome(" + strconv.FormatInt(int64(i), 10) + ")"
+        }</span>
+        <span class="cov8" title="1">return _RecordOutcome_name[_RecordOutcome_index[idx]:_RecordOutcome_index[idx+1]]</span>
+}
+</pre>
+		
+		<pre class="file" id="file24" style="display: none">package grabbit
+
+import (
+        amqp "github.com/rabbitmq/amqp091-go"
+)
+
+// TopologyBind defines the possible binding relation between exchanges or queues and exchanges.
+type TopologyBind struct {
+        Enabled bool       // want this re-routing
+        Peer    string     // other end of routing
+        Key     string     // routing key / filter
+        NoWait  bool       // re-routing confirmation required
+        Args    amqp.Table // core properties
+}
+
+// TopologyOptions defines the infrastructure topology, i.e. exchange and queues definition
+// when wanting handling automatically on recovery or one time creation
+type TopologyOptions struct {
+        Name          string       // tag of exchange or queue
+        IsDestination bool         // end target, i.e. if messages should be routed to it
+        IsExchange    bool         // indicates if this an exchange or queue
+        Bind          TopologyBind // complex routing
+        Kind          string       // empty string for default (direct) exchange or: direct, topic, fanout, headers.
+        Durable       bool         // maps the durable amqp attribute
+        AutoDelete    bool         // maps the auto-delete amqp attribute
+        Exclusive     bool         // if queue is exclusive
+        Internal      bool         //
+        NoWait        bool         // // maps the noWait amqp attribute
+        Passive       bool         // if false, it will be created on the server when missing
+        Args          amqp.Table   // wraps the amqp Table parameters
+        Declare       bool         // gets created on start and also during recovery if Durable is false
+}
+
+// GetRouting returns the source and destination strings for the TopologyOptions struct.
+//
+// The source and destination strings are determined based on whether IsDestination is true or false.
+//   - if IsDestination is true, the source string is set to t.Bind.Peer and the destination string is set to t.Name.
+//   - if IsDestination is false, the source string is set to t.Name and the destination string is set to t.Bind.Peer.
+//
+// Returns the source and destination strings.
+func (t *TopologyOptions) GetRouting() (source, destination string) <span class="cov8" title="1">{
+        if t.IsDestination </span><span class="cov8" title="1">{
+                return t.Bind.Peer, t.Name
+        }</span> else<span class="cov8" title="1"> {
+                return t.Name, t.Bind.Peer
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file25" style="display: none">package grabbit
+
+import (
+        "context"
+        "time"
+
+        latch "github.com/LucaWolf/go-notifying-latch"
+)
+
+// ClampInt returns the value of x clamped to the range [lower, upper].
+func ClampInt(x, lower, upper int) int <span class="cov8" title="1">{
+        return min(max(x, lower), upper)
+}</span>
+
+// ClampInt64 returns the value of x clamped to the range [lower, upper].
+func ClampInt64(x, lower, upper int64) int64 <span class="cov8" title="1">{
+        return min(max(x, lower), upper)
+}</span>
+
+// ClampDuration returns the value of x clamped to the range [lower, upper].
+func ClampDuration(x, lower, upper time.Duration) time.Duration <span class="cov8" title="1">{
+        return time.Duration(min(max(x, lower), upper))
+}</span>
+
+// awaitOnLatch helper for awaiting on a particular latch change.
+// Latch is locked (true) when is in closed/down (false) state,
+// therefore uses negative logic over the passed 'value'.
+func awaitOnLatch(
+        safety *latch.NotifyingLatch,
+        masterCtx context.Context,
+        value bool,
+        timeout time.Duration,
+) bool <span class="cov8" title="1">{
+        // zero timeout could take precedence on multiple source select,
+        // use the minimum you could afford to waste on negative "immediate test" cases
+        if timeout == 0 </span><span class="cov8" title="1">{
+                timeout = 5 * time.Millisecond
+        }</span>
+
+        // latch is locked (true) when connection is closed: use negative logic
+        <span class="cov8" title="1">wantLocked := !value
+        // for the down status the inner CTX could trip before the status change,
+        // returning false on the actual latch test, so ignore it
+        if wantLocked </span><span class="cov8" title="1">{
+                result := safety.Wait(context.Background(), wantLocked, timeout)
+                return result
+        }</span> else<span class="cov8" title="1"> {
+                result := safety.Wait(masterCtx, wantLocked, timeout)
+                return result
+        }</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
